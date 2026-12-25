@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>RouteLab | Pathfinding playground</title
+  ><link rel="stylesheet" href="../style.css" />
+  <style>
+    body {
+      background: #101925;
+      color: #eff6ff;
+      --accent: #5de4bf;
+    }
+    header,
+    .panel,
+    article {
+      background: #172435;
+      border-color: #2b394e;
+    }
+    nav b,
+    .primary,
+    button[aria-pressed="true"] {
+      background: var(--accent);
+      color: #0e312e;
+    }
+    nav span,
+    p,
+    small,
+    article {
+      color: #a9bbd2;
+    }
+    button {
+      background: #213249;
+      border-color: #394961;
+      font-size: 14px;
+    }
+    canvas {
+      width: 100%;
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+      margin: 20px 0;
+      border-radius: 8px;
+    }
+    .stats {
+      grid-template-columns: 1fr 1fr;
+      margin: 18px 0;
+    }
+    article strong {
+      font-size: 20px;
+      color: white;
+    }
+    article.active {
+      border-color: var(--accent);
+    }
+    .panel {
+      padding: 16px;
+    }
+    .flex {
+      gap: 8px;
+    }
+    #legend {
+      font-size: 13px;
+      color: #c7d6e9;
+      gap: 18px;
+    }
+    @media (max-width: 650px) {
+      .panel {
+        padding: 8px;
+      }
+      article strong {
+        font-size: 15px;
+      }
+      button {
+        padding: 8px;
+      }
+      #legend {
+        gap: 8px;
+      }
+    }
+  </style>
+  <header>
+    <nav>
+      <b>↱</b><strong>RouteLab</strong><span>Algorithm playground</span>
+    </nav>
+  </header>
+  <main>
+    <div class="flex spread">
+      <div>
+        <h1>Pathfinding lab</h1>
+        <p>Draw obstacles, then compare the cost and cells explored.</p>
+      </div>
+      <button id="run" class="primary">▶ Run comparison</button>
+    </div>
+    <section class="stats" aria-live="polite">
+      <article>A* · Manhattan<strong></strong></article>
+      <article>Dijkstra<strong></strong></article>
+    </section>
+    <section class="panel">
+      <div class="flex spread">
+        <div class="flex" id="tools">
+          <button>Wall</button><button>Sand ×5</button><button>Erase</button
+          ><button>Start</button><button>Goal</button>
+        </div>
+        <div class="flex">
+          <button id="reset">Example</button><button id="clear">Clear</button>
+        </div>
+      </div>
+      <canvas
+        width="1110"
+        height="450"
+        aria-label="Editable 37 by 15 grid. Use arrows and space to paint."
+        tabindex="0"
+      ></canvas>
+      <div class="flex spread">
+        <div class="flex" id="legend"></div>
+        <div class="flex">
+          <small>Show search</small><button id="astar">A*</button
+          ><button id="dijkstra">Dijkstra</button>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="./app.js"></script>
+</html>
