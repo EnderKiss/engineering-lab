@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Deskflow | Support queue</title
+  ><link rel="stylesheet" href="/style.css" />
+  <header>
+    <nav>
+      <b>≋</b><strong>Deskflow</strong><span>IT support workspace</span>
+    </nav>
+  </header>
+  <main>
+    <div class="flex spread">
+      <div>
+        <h1>Support queue</h1>
+        <p>Manage incoming requests and track resolutions.</p>
+      </div>
+      <button class="primary" id="add">＋ New ticket</button>
+    </div>
+    <section class="stats"></section>
+    <div role="alert"></div>
+    <section class="panel">
+      <div class="flex">
+        <input
+          type="search"
+          id="query"
+          aria-label="Search tickets"
+          placeholder="Search by subject, ID or owner"
+        /><select id="filter" aria-label="Filter status">
+          <option value="">All statuses</option>
+          <option>Open</option>
+          <option>Working</option>
+          <option>Resolved</option></select
+        ><select id="level" aria-label="Filter priority">
+          <option value="">All priorities</option>
+          <option>High</option>
+          <option>Medium</option>
+          <option>Low</option></select
+        ><button id="reload">↻ Refresh</button>
+      </div>
+      <div id="rows"></div>
+    </section>
+  </main>
+  <dialog>
+    <form>
+      <h2>New ticket</h2>
+      <label
+        >Subject<input
+          name="title"
+          required
+          maxlength="100"
+          pattern=".*\S.*" /></label
+      ><label
+        >Owner<input
+          name="owner"
+          required
+          maxlength="32"
+          pattern=".*\S.*" /></label
+      ><label
+        >Priority<select name="priority">
+          <option>Medium</option>
+          <option>High</option>
+          <option>Low</option>
+        </select></label
+      >
+      <p role="alert"></p>
+      <div class="flex spread">
+        <button type="button" id="cancel">Cancel</button
+        ><button class="primary">Create ticket</button>
+      </div>
+    </form>
+  </dialog>
+  <script type="module" src="/deskflow/app.js"></script>
+</html>
