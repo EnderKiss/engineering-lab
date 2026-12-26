@@ -8,6 +8,9 @@ import {
 export const teams = sqliteTable("teams", {
   id: text().primaryKey(),
   name: text().notNull(),
+  high: integer().notNull().default(4),
+  normal: integer().notNull().default(24),
+  low: integer().notNull().default(72),
 });
 export const members = sqliteTable(
   "members",
@@ -38,9 +41,46 @@ export const tickets = sqliteTable(
     version: integer().notNull().default(1),
     created: integer().notNull(),
     updated: integer().notNull(),
+    due: integer(),
+    mutation: text(),
   },
   (t) => [
     index("queue").on(t.team, t.updated),
     index("mine").on(t.team, t.author),
   ],
+);
+export const history = sqliteTable(
+  "history",
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    team: text().notNull(),
+    ticket: integer(),
+    actor: text().notNull(),
+    event: text().notNull(),
+    note: text().notNull().default(""),
+    at: integer().notNull(),
+  },
+  (t) => [index("history_by_ticket").on(t.team, t.ticket, t.id)],
+);
+export const files = sqliteTable(
+  "files",
+  {
+    key: text().primaryKey(),
+    team: text().notNull(),
+    ticket: integer().notNull(),
+    name: text().notNull(),
+    size: integer().notNull(),
+    at: integer().notNull(),
+  },
+  (t) => [index("files_by_ticket").on(t.team, t.ticket)],
+);
+export const snapshots = sqliteTable(
+  "snapshots",
+  {
+    key: text().primaryKey(),
+    team: text().notNull(),
+    at: integer().notNull(),
+    total: integer().notNull(),
+  },
+  (t) => [index("backup_by_team").on(t.team, t.at)],
 );

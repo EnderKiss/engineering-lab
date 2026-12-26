@@ -4,11 +4,17 @@ import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { execute } from "../app/service.ts";
 // Exercise the production statements with the same migration in SQLite.
-function fixture(t) {
+function fixture(t, config = {}) {
   const sqlite = new DatabaseSync(":memory:");
   sqlite.exec(
     readFileSync(
       new URL("../drizzle/0000_cool_quicksilver.sql", import.meta.url),
+      "utf8",
+    ),
+  );
+  sqlite.exec(
+    readFileSync(
+      new URL("../drizzle/0001_keen_sphinx.sql", import.meta.url),
       "utf8",
     ),
   );
@@ -20,17 +26,25 @@ function fixture(t) {
         bind: (...args) => ({
           first: (key) => query.get(...args)?.[key],
           all: () => ({ results: query.all(...args) }),
-          run: () => ({ meta: query.run(...args) }),
+          run: () =>
+            sql.trim().startsWith("SELECT")
+              ? { results: query.all(...args) }
+              : { meta: query.run(...args) },
         }),
       };
     },
     batch: (queries) => queries.map((q) => q.run()),
   };
   return (id, action, data = {}) =>
-    execute(db, id ? { userId: id, email: id + "@example.test" } : null, {
-      action,
-      ...data,
-    });
+    execute(
+      db,
+      id ? { userId: id, email: id + "@example.test" } : null,
+      {
+        action,
+        ...data,
+      },
+      config,
+    );
 }
 const sample = { subject: "VPN", details: "Connection lost", priority: "high" };
 test("anonymous, pending and blocked identities cannot read the queue", async (t) => {
@@ -105,4 +119,121 @@ test("pagination, search and input limits", async (t) => {
     (await call("a", "queue", { team, q: "issue 20" })).tickets.length,
     1,
   );
+});
+test("SLA is fixed at creation, access checks protect files, restore preserves history", async (t) => {
+  const objects = new Map();
+  const BUCKET = {
+    put: (key, data) => objects.set(key, data),
+    get: (key) =>
+      objects.has(key)
+        ? {
+            body: objects.get(key),
+            text: () => objects.get(key),
+            json: () => JSON.parse(objects.get(key)),
+          }
+        : null,
+    delete: (key) => objects.delete(key),
+  };
+  const call = fixture(t, { BUCKET });
+  const { id: team } = await call("a", "createTeam", { name: "IT" });
+  await call("b", "join", { team });
+  await call("a", "role", { team, uid: "b", role: "requester" });
+  for (const action of ["backup", "export", "admin", "restore", "sla"])
+    await assert.rejects(call("b", action, { team }), { status: 403 });
+  await assert.rejects(
+    call("a", "sla", { team, high: 5, normal: 1, low: 10 }),
+    { status: 400 },
+  );
+  await call("a", "sla", { team, high: 2, normal: 8, low: 10 });
+  await call("a", "new", { team, ...sample });
+  const ticket = (await call("a", "queue", { team })).tickets[0],
+    id = ticket.id;
+  assert.equal(ticket.due - ticket.created, 7200000);
+  const file = { team, id, name: "test.txt", data: btoa("hello") };
+  await assert.rejects(call("b", "attach", file), { status: 403 });
+  await assert.rejects(call("a", "attach", { ...file, name: "test.png" }), {
+    status: 400,
+  });
+  await call("a", "attach", file);
+  const { files } = await call("a", "detail", { team, id });
+  await assert.rejects(call("b", "download", { team, id, key: files[0].key }), {
+    status: 403,
+  });
+  await call("a", "backup", { team });
+  const { backups } = await call("a", "admin", { team });
+  const key = backups[0].key;
+  const copy = await (await call("a", "export", { team, key })).json();
+  assert.equal(copy.files[0].data, file.data);
+  const { draft } = await call("a", "update", {
+    team,
+    id,
+    state: "done",
+    note: "ok",
+    version: 1,
+  });
+  assert.match(draft, /^mailto:/);
+  objects.delete(files[0].key);
+  await call("a", "restore", { team, key, id, version: 2 });
+  assert.equal(
+    (await call("a", "download", { team, id, key: files[0].key })).data,
+    file.data,
+  );
+  assert.equal((await call("a", "queue", { team })).tickets[0].state, "open");
+  assert.equal((await call("a", "detail", { team, id })).events.length, 4);
+  await assert.rejects(call("a", "restore", { team, key, id, version: 2 }), {
+    status: 409,
+  });
+});
+test("Resend uses the requester address and falls back to a draft on failure", async (t) => {
+  const call = fixture(t, {
+    RESEND_API_KEY: "mock",
+    DESKFLOW_FROM: "desk@example.test",
+  });
+  const { id: team } = await call("a", "createTeam", { name: "IT" });
+  await call("b", "join", { team });
+  await call("a", "role", { team, uid: "b", role: "requester" });
+  await call("b", "new", { team, ...sample });
+  const id = (await call("a", "queue", { team })).tickets[0].id;
+  const edit = {
+    team,
+    id,
+    state: "working",
+    note: "private detail",
+    recipient: "wrong@example.test",
+  };
+  let sent;
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    sent = JSON.parse(init.body);
+    return { ok: true };
+  });
+  assert.ok((await call("a", "update", { ...edit, version: 1 })).sent);
+  assert.deepEqual(sent.to, ["b@example.test"]);
+  assert.ok(!sent.text.includes(edit.note));
+  globalThis.fetch.mock.mockImplementation(async () => {
+    throw Error("offline");
+  });
+  assert.ok((await call("a", "update", { ...edit, version: 2 })).failed);
+});
+test("SLA boundaries, policy changes and resolved tickets", async (t) => {
+  const call = fixture(t),
+    start = Date.now();
+  const clock = t.mock.method(Date, "now", () => start);
+  const { id: team } = await call("a", "createTeam", { name: "IT" });
+  await call("a", "new", { team, ...sample });
+  await call("a", "sla", { team, high: 8, normal: 24, low: 48 });
+  clock.mock.mockImplementation(() => start + 4 * 3600000);
+  assert.equal((await call("a", "queue", { team })).late, 0);
+  clock.mock.mockImplementation(() => start + 4 * 3600000 + 1);
+  await call("a", "new", { team, ...sample });
+  const late = await call("a", "queue", { team, state: "late" });
+  assert.equal(late.late, 1);
+  assert.equal(late.tickets.length, 1);
+  await call("a", "update", {
+    team,
+    id: late.tickets[0].id,
+    version: 1,
+    note: "Done",
+    state: "done",
+  });
+  assert.equal((await call("a", "queue", { team })).late, 0);
 });

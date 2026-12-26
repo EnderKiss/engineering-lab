@@ -286,3 +286,28 @@ hr {
     max-width: 100%;
   }
 }
+@media (min-width: 761px) {
+  .stats {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+.stats button:last-child strong {
+  color: #b12843;
+}
+details,
+input[type="file"] {
+  margin: 16px 0;
+}
+summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+details button {
+  margin: 4px;
+}
+.panel hr {
+  margin: 24px 0;
+}
+.panel .item {
+  overflow-wrap: anywhere;
+}

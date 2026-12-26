@@ -1,4 +1,6 @@
 "use client";
+import { api } from "./api-client";
+import { TicketTools, Operations, Due } from "./ops";
 import { useEffect, useState, useRef, FormEvent } from "react";
 const roles = {
   admin: "Quản trị viên",
@@ -12,6 +14,7 @@ const priorities = { high: "Cao", normal: "Thường", low: "Thấp" };
 type Role = keyof typeof roles;
 type Team = { id: string; name: string; role: Role };
 type Ticket = {
+  due: number;
   id: number;
   version: number;
   author: string;
@@ -25,26 +28,13 @@ type Ticket = {
   updated: number;
 };
 type Queue = {
+  late: number;
   role: Role;
   members: { uid: string; email: string; role: Role }[];
   tickets: Ticket[];
   counts: { state: string; n: number }[];
   more: boolean;
 };
-async function api<T = { id?: string }>(action: string, data: object = {}) {
-  const res = await fetch("/api/desk", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-Deskflow": "1" },
-    body: JSON.stringify({ ...data, action }),
-  });
-  if (res.status === 401) {
-    location.reload();
-    throw Error("Phiên đăng nhập hết hạn.");
-  }
-  const result = (await res.json()) as T & { error?: string };
-  if (!res.ok) throw Error(result.error || "Vui lòng thử lại.");
-  return result;
-}
 function values(e: FormEvent<HTMLFormElement>) {
   e.preventDefault();
   return Object.fromEntries(new FormData(e.currentTarget));
@@ -63,9 +53,15 @@ export default function Desk() {
     [draft, write] = useState("");
   const [tab, view] = useState("list"),
     [ticket, select] = useState<Ticket | null>(null);
+  const [mail, setMail] = useState<{
+    draft?: string;
+    failed?: boolean;
+    sent?: boolean;
+  }>({});
   const request = useRef(0);
   function change(id: string) {
     request.current++;
+    setMail({});
     setTeam(id);
     setQueue(null);
     setPage(0);
@@ -108,6 +104,7 @@ export default function Desk() {
     fail("");
     try {
       const result = await api(action, { team, ...data });
+      setMail(result);
       if (result.id) await load(result.id);
       else {
         if (action !== "role") {
@@ -215,19 +212,37 @@ export default function Desk() {
         </section>
       ) : queue ? (
         <>
+          {(mail.draft || mail.sent) && (
+            <section className="panel line" role="status">
+              {mail.sent ? (
+                "Resend đã tiếp nhận email."
+              ) : (
+                <>
+                  {mail.failed
+                    ? "Gửi tự động thất bại."
+                    : "Đã lưu phiếu. Email chưa gửi."}
+                  <a href={mail.draft}>Mở bản nháp email</a>
+                </>
+              )}
+              <button onClick={() => setMail({})}>Đóng</button>
+            </section>
+          )}
           <div className="line spread toolbar">
             <span className="badge">{roles[queue.role]}</span>
             <div className="line">
-              {tab !== "list" ? (
+              {tab !== "list" || ticket ? (
                 <button disabled={busy} onClick={back}>
                   Quay lại
                 </button>
               ) : (
                 <>
                   {queue.role === "admin" && (
-                    <button onClick={() => view("members")}>
-                      Thành viên ({queue.members.length})
-                    </button>
+                    <>
+                      <button onClick={() => view("ops")}>SLA & sao lưu</button>
+                      <button onClick={() => view("members")}>
+                        Thành viên ({queue.members.length})
+                      </button>
+                    </>
                   )}
                   <button className="primary" onClick={() => view("new")}>
                     ＋ Tạo phiếu
@@ -236,7 +251,9 @@ export default function Desk() {
               )}
             </div>
           </div>
-          {tab === "members" && queue.role === "admin" ? (
+          {tab === "ops" && queue.role === "admin" ? (
+            <Operations key={team} team={team} />
+          ) : tab === "members" && queue.role === "admin" ? (
             <section className="panel">
               <h2>Quản lý thành viên</h2>
               <p>
@@ -330,6 +347,7 @@ export default function Desk() {
                 {ticket.author} · {time(ticket.created)} · Ưu tiên{" "}
                 {priorities[ticket.priority]}
               </small>
+              <Due t={ticket} />
               <p className="copy">{ticket.details}</p>
               <hr />
               <p>
@@ -381,11 +399,26 @@ export default function Desk() {
                   </button>
                 </form>
               )}
+              <TicketTools
+                key={ticket.id}
+                team={team}
+                id={ticket.id}
+                version={ticket.version}
+                admin={queue.role === "admin"}
+                restored={() => {
+                  back();
+                  reload((n) => n + 1);
+                }}
+              />
             </section>
           ) : (
             <>
               <section className="stats">
-                {[["", "Tất cả"], ...Object.entries(labels)].map(([k, v]) => (
+                {[
+                  ["", "Tất cả"],
+                  ...Object.entries(labels),
+                  ["late", "Quá hạn"],
+                ].map(([k, v]) => (
                   <button
                     className={state === k ? "selected" : ""}
                     key={k}
@@ -396,9 +429,11 @@ export default function Desk() {
                   >
                     {v}
                     <strong>
-                      {queue.counts
-                        .filter((c) => !k || c.state === k)
-                        .reduce((a, b) => a + b.n, 0)}
+                      {k === "late"
+                        ? queue.late
+                        : queue.counts
+                            .filter((c) => !k || c.state === k)
+                            .reduce((a, b) => a + b.n, 0)}
                     </strong>
                   </button>
                 ))}
@@ -446,6 +481,7 @@ export default function Desk() {
                       <small>
                         {t.author} · {time(t.updated)}
                       </small>
+                      <Due t={t} />
                     </div>
                     <span>{t.agent || "Chưa nhận"}</span>
                     <span className={t.priority}>{priorities[t.priority]}</span>

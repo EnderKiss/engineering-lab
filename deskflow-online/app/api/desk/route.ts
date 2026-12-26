@@ -18,7 +18,7 @@ export async function POST(req: Request) {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.length;
-      if (size > 16384) return reply({ error: "Nội dung quá dài." }, 413);
+      if (size > 2800000) return reply({ error: "Nội dung quá dài." }, 413);
       raw += decoder.decode(value, { stream: true });
     }
     if (
@@ -34,7 +34,8 @@ export async function POST(req: Request) {
     const input = JSON.parse(raw + decoder.decode());
     if (!input || typeof input !== "object" || Array.isArray(input))
       return reply({ error: "Dữ liệu không hợp lệ." }, 400);
-    return reply(await execute(env.DB!, user, input));
+    const result = await execute(env.DB!, user, input, env);
+    return result instanceof Response ? result : reply(result);
   } catch (e) {
     if (e instanceof DeskError) return reply({ error: e.message }, e.status);
     if (e instanceof SyntaxError)
