@@ -1,3 +1,5 @@
+import { fileBytes, encodedLimit, warningWindow } from "./limits.ts";
+import { deadline, heartbeat, home, sendMail } from "./mail.ts";
 import { validateImport, stage } from "./portable.ts";
 import { readPayload, exportJson } from "./recovery.ts";
 import { holidays } from "./feed.ts";
@@ -137,8 +139,6 @@ async function perform(
     ? JSON.parse(String(policy.calendar))
     : standard;
   const bucket = config.BUCKET;
-  const deadline =
-    "coalesce(t.due,t.created+3600000*(case t.priority when 'high' then 4 when 'normal' then 24 else 72 end))";
   if (action === "performance") {
     if (role === "requester") deny();
     const days = Number(input.days);
@@ -188,6 +188,7 @@ async function perform(
       policy,
       feed: await holidays(config.DB ? bucket : undefined),
       calendar,
+      lastProbe: bucket ? Number(await (await bucket.get(heartbeat))?.text()) || null : null,
       automatic: !!(config.RESEND_API_KEY && config.DESKFLOW_FROM),
       events: await list(
         "SELECT * FROM history WHERE team=? ORDER BY id DESC LIMIT 100",
@@ -266,7 +267,7 @@ async function perform(
     }
     const name = field(input.name, 125);
     if (!/^[^\\/\x00-\x1f]+\.(png|jpe?g|pdf|txt)$/i.test(name)) invalid();
-    const data = field(input.data, 2796204);
+    const data = field(input.data, encodedLimit);
     let bytes = "";
     try {
       bytes = atob(data);
@@ -276,7 +277,7 @@ async function perform(
     const ext = name.toLowerCase().split(".").pop();
     if (
       !bytes.length ||
-      bytes.length > 2097152 ||
+      bytes.length > fileBytes ||
       !(ext === "pdf"
         ? bytes.startsWith("%PDF-")
         : ext === "png"
@@ -499,7 +500,7 @@ async function perform(
     const text =
       "Phiếu #" +
       input.id +
-      " đã được cập nhật. Đăng nhập để xem chi tiết: https://deskflow-enderkiss.stellarpear256.chatgpt.site/";
+      " đã được cập nhật. Đăng nhập để xem chi tiết: " + home;
     const draft =
       "mailto:" +
       encodeURIComponent(String(recipient)) +
@@ -508,25 +509,8 @@ async function perform(
       "&body=" +
       encodeURIComponent(text);
     if (!config.RESEND_API_KEY || !config.DESKFLOW_FROM) return { draft };
-    try {
-      const response = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: "Bearer " + config.RESEND_API_KEY,
-          "Content-Type": "application/json",
-          "Idempotency-Key": mutation,
-        },
-        body: JSON.stringify({
-          from: config.DESKFLOW_FROM,
-          to: [recipient],
-          subject,
-          text,
-        }),
-        signal: AbortSignal.timeout(6000),
-      });
-      if (response.ok) return { sent: true };
-    } catch {}
-    return { draft, failed: true };
+    return await sendMail(config, String(recipient), subject, text, mutation)
+      ? { sent: true } : { draft, failed: true };
   }
   if (action !== "queue") invalid();
   const page = Number(input.page ?? 0),
@@ -536,7 +520,7 @@ async function perform(
     !Number.isSafeInteger(page) ||
     page < 0 ||
     page > 100000 ||
-    !["", "open", "working", "done", "late"].includes(state)
+    !["", "open", "working", "done", "late", "soon"].includes(state)
   )
     invalid();
   const where = `FROM tickets t JOIN members m ON m.team=t.team AND m.uid=?
@@ -545,16 +529,20 @@ async function perform(
  WHERE t.team=? AND (m.role IN ('agent','admin') OR (m.role='requester' AND t.author=m.uid))`;
   const tickets = await list(
     `SELECT t.id,${deadline} due,t.subject,t.details,t.state,t.priority,t.version,t.note,t.created,t.updated,a.email author,b.email agent ${where}
- AND (?='' OR t.state=? OR (?='late' AND t.state!='done' AND ${deadline}<?)) AND (?='' OR instr(lower(t.subject||' '||a.email||' #'||t.id),lower(?))>0)
- ORDER BY t.updated DESC,t.id DESC LIMIT 21 OFFSET ?`,
+ AND (?='' OR t.state=? OR (?='late' AND t.state!='done' AND ${deadline}<?) OR (?='soon' AND t.state!='done' AND ${deadline} BETWEEN ? AND ?)) AND (?='' OR instr(lower(t.subject||' '||a.email||' #'||t.id),lower(?))>0)
+ ORDER BY CASE WHEN ?='soon' THEN ${deadline} END, t.updated DESC,t.id DESC LIMIT 21 OFFSET ?`,
     uid,
     team,
     state,
     state,
     state,
     now,
+    state,
+    now,
+    now + warningWindow,
     q,
     q,
+    state,
     page * 20,
   );
   const counts = await list(
@@ -571,6 +559,10 @@ async function perform(
       : [];
   return {
     role,
+    soon: (await list(
+      "SELECT count(*) n " + where + " AND t.state!='done' AND " + deadline + " BETWEEN ? AND ?",
+      uid, team, now, now + warningWindow,
+    ))[0].n,
     late: (
       await list(
         "SELECT count(*) n " +

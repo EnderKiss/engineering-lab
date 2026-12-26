@@ -1,4 +1,5 @@
 "use client";
+import { fileBytes, fileMiB, warningWindow } from "./limits";
 import { useState, useEffect } from "react";
 import { api } from "./api-client";
 type EventRow = {
@@ -13,6 +14,7 @@ type Snapshot = { kind: string; key: string; at: number; total: number };
 type Settings = {
   feed: { dates: string[]; updated: string };
   events: EventRow[];
+  lastProbe: number | null;
   automatic: boolean;
   backups: Snapshot[];
   calendar: Record<string, string>;
@@ -56,10 +58,11 @@ export function Due({
     return () => clearInterval(timer);
   }, []);
   const closed = t.state === "done",
-    late = (closed ? t.updated : now) > t.due;
+    late = (closed ? t.updated : now) > t.due,
+    soon = !closed && !late && t.due - now <= warningWindow;
   return (
-    <small className={late ? "high" : ""}>
-      {closed ? (late ? "Xong trễ" : "Đúng hạn") : late ? "Quá hạn" : "Hạn SLA"}{" "}
+    <small className={late ? "high" : soon ? "nearDue" : ""}>
+      {closed ? (late ? "Xong trễ" : "Đúng hạn") : late ? "Quá hạn" : soon ? "Còn " + Math.ceil((t.due-now)/60000) + " phút" : "Hạn SLA"}{" "}
       · {date(t.due)}
     </small>
   );
@@ -199,10 +202,15 @@ export function Operations({ team }: { team: string }) {
             <button disabled={busy}>Lưu SLA</button>
           </form>
           <hr />
+          <h2>Kiểm tra ClamAV tự động</h2>
+          <p>{data.lastProbe ? "Lần kiểm tra hàng đợi gần nhất: " + date(data.lastProbe) : "Chưa ghi nhận lượt kiểm tra tự động."}</p>
+          {data.lastProbe && Date.now() - data.lastProbe > 90 * 60000 &&
+            <p className="high">Hơn 90 phút chưa có lượt kiểm tra. Hãy kiểm tra GitHub Actions.</p>}
           <h2>Thông báo email</h2>
+          <small>Khi bật Resend, mỗi lượt kiểm tra tự động nhắc tối đa 5 phiếu còn từ 0 đến 60 phút. Người phụ trách nhận email, hoặc quản trị viên nếu chưa có người phụ trách.</small>
           <p>
             {data.automatic
-              ? "Resend đang bật cho các cập nhật phiếu."
+              ? "Resend đã cấu hình cho cập nhật phiếu và nhắc hạn SLA."
               : "Chế độ bản nháp. Sau khi cập nhật, mở email và tự gửi cho người tạo phiếu."}
           </p>
         </section>
@@ -318,7 +326,7 @@ export function TicketTools({
       <hr />
       <h2>Tệp đính kèm</h2>
       <small>
-        PNG, JPG, PDF, TXT · 2 MiB mỗi tệp · tối đa 5 tệp. Tệp được cách ly đến
+        PNG, JPG, PDF, TXT · {fileMiB} MiB mỗi tệp · tối đa 5 tệp. Tệp được cách ly đến
         khi ClamAV quét đạt trên máy chạy tạm thời của GitHub Actions. Lịch quét
         tự động mỗi 30 phút, có thể trễ khi hàng đợi đông. Tải lại phiếu để xem
         kết quả.
@@ -333,8 +341,8 @@ export function TicketTools({
           e.target.value = "";
           if (file)
             run(async () => {
-              if (!file.size || file.size > 2097152)
-                throw Error("Chọn tệp có dung lượng từ 1 byte đến 2 MiB.");
+              if (!file.size || file.size > fileBytes)
+                throw Error("Chọn tệp có dung lượng từ 1 byte đến " + fileMiB + " MiB.");
               const bytes = new Uint8Array(await file.arrayBuffer());
               let raw = "";
               for (let i = 0; i < bytes.length; i += 8192)

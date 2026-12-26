@@ -288,7 +288,7 @@ hr {
 }
 @media (min-width: 761px) {
   .stats {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
 .stats button:last-child strong {
@@ -420,4 +420,14 @@ details button {
 .exports button:first-child {
   color: #086555;
   border-color: #94c8be;
+}
+.nearDue, .stats button:nth-last-child(2) strong { color: #935006; font-weight: 700; }
+.slaNotice {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 12px; padding: 12px 18px; margin-top: 18px; border-radius: 14px;
+  background: #fff5dc; color: #784007; border: 1px solid #f2d59d;
+}
+.slaNotice button { background: #80430b; color: white; }
+@media (min-width: 761px) and (max-width: 1000px) {
+  .stats { grid-template-columns: repeat(3, minmax(0,1fr)); }
 }

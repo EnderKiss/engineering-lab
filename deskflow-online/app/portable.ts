@@ -1,3 +1,4 @@
+import { fileBytes, encodedLimit } from "./limits.ts";
 import { DeskError, type Snapshot } from "./recovery.ts";
 import { valid } from "./calendar.ts";
 function check(ok: unknown): asserts ok {
@@ -93,7 +94,7 @@ export function validateImport(raw: unknown, team: string, uid: string) {
           ids.has(f.ticket) &&
           num(f.size) &&
           Number(f.size) > 0 &&
-          Number(f.size) <= 2097152 &&
+          Number(f.size) <= fileBytes &&
           num(f.at) &&
           text(f.name, 125) &&
           /^[^\\/\x00-\x1f]+\.(png|jpe?g|pdf|txt)$/i.test(String(f.name)) &&
@@ -116,14 +117,14 @@ export async function stage(
   team: string,
   input: Record<string, unknown>,
 ) {
-  check(typeof input.data === "string" && input.data.length <= 2796204);
+  check(typeof input.data === "string" && input.data.length <= encodedLimit);
   let raw = "";
   try {
     raw = atob(input.data);
   } catch {
     check(false);
   }
-  check(raw.length > 0 && raw.length === input.size && raw.length <= 2097152);
+  check(raw.length > 0 && raw.length === input.size && raw.length <= fileBytes);
   const key = "stage/" + team + "/" + crypto.randomUUID();
   await bucket.put("archive/" + key, input.data);
   return { key };

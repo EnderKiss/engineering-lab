@@ -1,3 +1,4 @@
+import { remind } from "../app/mail.ts";
 import { dueAt, standard } from "../app/calendar.ts";
 import { scanQueue } from "../app/scan.ts";
 import { test } from "node:test";
@@ -53,6 +54,7 @@ function fixture(t, config = {}) {
       },
       config,
     );
+  call.remind = () => remind(db, config);
   call.scan = (request) => scanQueue(db, config.BUCKET, request);
   return call;
 }
@@ -333,7 +335,11 @@ test("JSON restore validates membership, restores staged files and forces quaran
   const { id: team } = await call("a", "createTeam", { name: "IT" });
   await call("a", "new", { team, ...sample });
   const id = (await call("a", "queue", { team })).tickets[0].id;
-  await call("a", "attach", { team, id, name: "x.txt", data: btoa("ABC") });
+  const max = 5 * 1024 * 1024;
+  const data = btoa("A".repeat(max)), overflow = btoa("A".repeat(max+1));
+  await assert.rejects(call("a","attach",{team,id,name:"x.txt",data:overflow}),{status:400});
+  await assert.rejects(call("a","stage",{team,size:max+1,data:overflow}),{status:400});
+  await call("a", "attach", { team, id, name: "x.txt", data });
   const entry = await call.scan({});
   await call.scan({ key: entry.key, verdict: "clean" });
   await call("a", "backup", { team });
@@ -357,7 +363,7 @@ test("JSON restore validates membership, restores staged files and forces quaran
   await call("a", "new", { team, ...sample });
   await restore(json);
   assert.equal((await call("a", "queue", { team })).tickets.length, 1);
-  assert.equal((await call.scan({})).data, btoa("ABC"));
+  assert.ok((await call.scan({})).data === data);
 });
 test("128 MiB attachment budget, streamed export and rejected overflow", async (t) => {
   const { snapshot, exportJson } = await import("../app/recovery.ts");
@@ -442,4 +448,63 @@ test("scanner only accepts trusted public schedules and approved manual runs", a
   };
   assert.ok(!allowScanner(privateJob));
   assert.ok(allowScanner({ ...privateJob, event_name: "workflow_dispatch" }));
+});
+test("60 minute SLA alerts respect role, completion, and exact deadline", async (t) => {
+  let now = Date.parse("2027-03-01T08:00:00+07:00");
+  t.mock.method(Date,"now",()=>now);
+  const call = fixture(t);
+  const {id:team} = await call("a","createTeam",{name:"IT"});
+  await call("b","join",{team});
+  await call("a","role",{team,uid:"b",role:"requester"});
+  for (const user of ["a","b"]) await call(user,"new",{team,...sample});
+  const {due,id} = (await call("a","queue",{team})).tickets[0];
+  const soon = (user="a")=>call(user,"queue",{team,state:"soon"});
+  now = due - 3600001;
+  assert.equal((await soon()).soon,0);
+  now++;
+  assert.equal((await soon()).tickets.length,2);
+  assert.equal((await soon("b")).soon,1);
+  await call("a","update",{team,id,version:1,state:"done",note:"ok"});
+  now = due;
+  assert.equal((await soon()).soon,1);
+  now++;
+  assert.equal((await soon()).tickets.length,0);
+  assert.equal((await soon()).late,1);
+});
+
+test("SLA email retries with a stable key, routes to staff and skips duplicates", async(t)=>{
+  let now = Date.parse("2027-03-01T08:00:00+07:00");
+  t.mock.method(Date,"now",()=>now);
+  const config = {};
+  const call = fixture(t,config);
+  const {id:team} = await call("a","createTeam",{name:"IT"});
+  await call("b","join",{team});
+  await call("a","role",{team,uid:"b",role:"agent"});
+  await call("a","new",{team,...sample});
+  const {due,id} = (await call("a","queue",{team})).tickets[0];
+  const sent=[];
+  t.mock.method(globalThis,"fetch",async(url,opts)=>{
+    sent.push({url,key:opts.headers["Idempotency-Key"],...JSON.parse(opts.body)});
+    return {ok:sent.length>1};
+  });
+  now = due - 3500000;
+  await call.remind();
+  assert.equal(sent.length,0);
+  Object.assign(config,{RESEND_API_KEY:"mock",DESKFLOW_FROM:"it@example.test"});
+  await call.remind();
+  await call.remind();
+  await call.remind();
+  assert.equal(sent.length,2);
+  assert.equal(sent[0].key,sent[1].key);
+  assert.deepEqual(sent[0].to,["a@example.test"]);
+  assert.equal(sent[0].url,"https://api.resend.com/emails");
+  assert.ok(!sent[0].text.includes(sample.details));
+  assert.ok((await call("a","detail",{team,id})).events.some(e=>e.actor==="Deskflow SLA"));
+  now = Date.parse("2027-03-02T08:00:00+07:00");
+  await call("a","new",{team,...sample});
+  const next = (await call("a","queue",{team})).tickets[0];
+  await call("b","update",{team,id:next.id,version:1,state:"working",note:"ok"});
+  now = next.due-1000;
+  await call.remind();
+  assert.deepEqual(sent.at(-1).to,["b@example.test"]);
 });

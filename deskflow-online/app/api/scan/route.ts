@@ -1,3 +1,4 @@
+import { heartbeat, remind } from "../../mail";
 import { allowScanner } from "../../identity";
 import { env } from "cloudflare:workers";
 import { createRemoteJWKSet, jwtVerify } from "jose";
@@ -7,6 +8,7 @@ const keys = createRemoteJWKSet(new URL(issuer + "/.well-known/jwks"));
 export async function POST(req: Request) {
   const token = req.headers.get("x-deskflow-identity");
   if (!token) return new Response(null, { status: 401 });
+  let scheduled = false;
   try {
     const { payload } = await jwtVerify(token, keys, {
       issuer,
@@ -15,6 +17,7 @@ export async function POST(req: Request) {
       requiredClaims: ["exp", "iat"],
     });
     if (!allowScanner(payload)) throw Error();
+    scheduled = payload.event_name === "schedule";
   } catch {
     return new Response(null, { status: 403 });
   }
@@ -23,7 +26,15 @@ export async function POST(req: Request) {
     verdict?: string;
     probe?: boolean;
   };
-  return Response.json(await scanQueue(env.DB!, env.BUCKET!, body), {
+  const result = await scanQueue(env.DB!, env.BUCKET!, body);
+  if (scheduled && body.probe === true && !body.key) {
+    // Email or telemetry failures must never prevent scanning.
+    await Promise.allSettled([
+      env.BUCKET!.put(heartbeat, String(Date.now())),
+      remind(env.DB!, env),
+    ]);
+  }
+  return Response.json(result, {
     headers: { "Cache-Control": "no-store" },
   });
 }

@@ -29,6 +29,7 @@ type Ticket = {
   updated: number;
 };
 type Queue = {
+  soon: number;
   late: number;
   role: Role;
   members: { uid: string; email: string; role: Role }[];
@@ -99,6 +100,24 @@ export default function Desk() {
       request.current++;
     };
   }, [team, page, state, q, revision, selected?.role]);
+  useEffect(() => {
+    if (!team || tab !== "list" || ticket || selected?.role === "pending") return;
+    let active = true;
+    const refresh = () => {
+      if (document.hidden) return;
+      const n = request.current;
+      api<Queue>("queue", { team, page, state, q })
+        .then((data) => { if (active && n === request.current) setQueue(data); })
+        .catch((error) => { if (active && n === request.current) fail(error.message); });
+    };
+    const timer = setInterval(refresh, 60000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [team, tab, ticket, selected?.role, page, state, q, revision]);
   async function save(action: string, data: object) {
     if (busy) return;
     wait(true);
@@ -419,10 +438,19 @@ export default function Desk() {
             </section>
           ) : (
             <>
+              {queue.soon > 0 && (
+                <div className="slaNotice" role="status">
+                  <strong>{queue.soon} phiếu đến hạn SLA trong 60 phút tới</strong>
+                  <button onClick={() => { filter("soon"); search(""); write(""); setPage(0); }}>
+                    Xem theo hạn gần nhất
+                  </button>
+                </div>
+              )}
               <section className="stats">
                 {[
                   ["", "Tất cả"],
                   ...Object.entries(labels),
+                  ["soon", "Sắp đến hạn"],
                   ["late", "Quá hạn"],
                 ].map(([k, v]) => (
                   <button
@@ -435,7 +463,7 @@ export default function Desk() {
                   >
                     {v}
                     <strong>
-                      {k === "late"
+                      {k === "soon" ? queue.soon : k === "late"
                         ? queue.late
                         : queue.counts
                             .filter((c) => !k || c.state === k)
