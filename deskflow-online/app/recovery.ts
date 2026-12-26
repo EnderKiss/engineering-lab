@@ -41,8 +41,8 @@ export async function snapshot(
     ),
   );
   const { name, high, normal, low, calendar } = settings.results[0];
-  if (fs.results.reduce((n, f) => n + Number(f.size), 0) > 64 * 1024 * 1024)
-    throw new DeskError(413, "Tổng tệp vượt giới hạn sao lưu 64 MiB.");
+  if (fs.results.reduce((n, f) => n + Number(f.size), 0) > 128 * 1024 * 1024)
+    throw new DeskError(413, "Tổng tệp vượt giới hạn sao lưu 128 MiB.");
   const files = [];
   for (const file of fs.results) {
     const archive = "archive/" + file.key;
@@ -172,7 +172,7 @@ export async function recover(
       if (row.team !== team)
         throw new DeskError(409, "Dữ liệu nhóm không hợp lệ.");
       const bytes = new TextEncoder().encode(JSON.stringify(row)).length;
-      if (size + bytes > 70000 && chunk.length) {
+      if (size + bytes > 180000 && chunk.length) {
         commands.push(sql(query, JSON.stringify(chunk)));
         chunk = [];
         size = 0;

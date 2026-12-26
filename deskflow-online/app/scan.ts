@@ -1,7 +1,7 @@
 export async function scanQueue(
   db: D1Database,
   bucket: R2Bucket,
-  request: { key?: string; verdict?: string },
+  request: { key?: string; verdict?: string; probe?: boolean },
 ) {
   if (request.key) {
     const { key, verdict } = request;
@@ -27,6 +27,7 @@ export async function scanQueue(
     .prepare("SELECT key FROM files WHERE scan='pending' ORDER BY at LIMIT 1")
     .bind()
     .first<string>("key");
+  if (request.probe) return { empty: !key };
   if (!key) return { empty: true };
   const item = await bucket.get(key);
   if (!item) throw Error("Missing attachment");

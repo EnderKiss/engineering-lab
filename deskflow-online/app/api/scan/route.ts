@@ -1,3 +1,4 @@
+import { allowScanner } from "../../identity";
 import { env } from "cloudflare:workers";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { scanQueue } from "../../scan";
@@ -13,20 +14,15 @@ export async function POST(req: Request) {
       algorithms: ["RS256"],
       requiredClaims: ["exp", "iat"],
     });
-    if (
-      payload.repository_id !== "1512056701" ||
-      payload.repository_owner_id !== "231892732" ||
-      payload.repository_visibility !== "private" ||
-      payload.event_name !== "workflow_dispatch" ||
-      payload.ref !== "refs/heads/main" ||
-      payload.workflow_ref !==
-        "EnderKiss/deskflow-scanner/.github/workflows/scan.yml@refs/heads/main"
-    )
-      throw Error();
+    if (!allowScanner(payload)) throw Error();
   } catch {
     return new Response(null, { status: 403 });
   }
-  const body = (await req.json()) as { key?: string; verdict?: string };
+  const body = (await req.json()) as {
+    key?: string;
+    verdict?: string;
+    probe?: boolean;
+  };
   return Response.json(await scanQueue(env.DB!, env.BUCKET!, body), {
     headers: { "Cache-Control": "no-store" },
   });

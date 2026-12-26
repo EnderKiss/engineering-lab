@@ -256,7 +256,7 @@ export default function Desk() {
             </div>
           </div>
           {tab === "dashboard" && queue.role !== "requester" ? (
-            <Dashboard key={team} team={team} />
+            <Dashboard key={team} team={team} name={selected.name} />
           ) : tab === "ops" && queue.role === "admin" ? (
             <Operations key={team} team={team} />
           ) : tab === "members" && queue.role === "admin" ? (

@@ -1,0 +1,66 @@
+name: Deskflow attachment checks
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "13,43 * * * *"
+permissions:
+  id-token: write
+concurrency: deskflow-scan
+jobs:
+  scan:
+    if: github.repository == 'EnderKiss/engineering-lab' && github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Verify service access
+        id: check
+        shell: python
+        run: |
+          import os, tempfile, pathlib, json, urllib.request, base64, subprocess
+          endpoint = 'https://deskflow-enderkiss.stellarpear256.chatgpt.site/api/scan'
+          def exchange(payload):
+              oidc = urllib.request.Request(os.environ['ACTIONS_ID_TOKEN_REQUEST_URL']+'&audience=deskflow-enderkiss-scan',headers={'Authorization':'Bearer '+os.environ['ACTIONS_ID_TOKEN_REQUEST_TOKEN']})
+              token=json.load(urllib.request.urlopen(oidc,timeout=15))['value']
+              req=urllib.request.Request(endpoint,data=json.dumps(payload).encode(),headers={'Content-Type':'application/json','X-Deskflow-Identity':token})
+              return json.load(urllib.request.urlopen(req,timeout=35))
+          pending = not exchange({'probe':True})['empty']
+          with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+              print('run='+str(pending or os.environ['GITHUB_EVENT_NAME']=='workflow_dispatch').lower(),file=output)
+      - name: Prepare ClamAV
+        if: steps.check.outputs.run == 'true'
+        run: |
+          docker pull clamav/clamav:stable
+          docker volume create deskflow-db
+          docker run --rm -v deskflow-db:/var/lib/clamav --entrypoint freshclam clamav/clamav:stable --stdout || echo "::warning::Update unavailable. Enforcing the signature age limit before scanning."
+      - name: Check engine and process queue
+        if: steps.check.outputs.run == 'true'
+        shell: python
+        run: |
+          import os, tempfile, pathlib, json, urllib.request, base64, subprocess
+          endpoint = 'https://deskflow-enderkiss.stellarpear256.chatgpt.site/api/scan'
+          def exchange(payload):
+              oidc = urllib.request.Request(os.environ['ACTIONS_ID_TOKEN_REQUEST_URL']+'&audience=deskflow-enderkiss-scan',headers={'Authorization':'Bearer '+os.environ['ACTIONS_ID_TOKEN_REQUEST_TOKEN']})
+              token=json.load(urllib.request.urlopen(oidc,timeout=15))['value']
+              req=urllib.request.Request(endpoint,data=json.dumps(payload).encode(),headers={'Content-Type':'application/json','X-Deskflow-Identity':token})
+              return json.load(urllib.request.urlopen(req,timeout=35))
+          def scan(content, test=False, fixture=False):
+              with tempfile.TemporaryDirectory() as tmp:
+                  root=pathlib.Path(tmp)
+                  (root/'item').write_bytes(content)
+                  args=['docker','run','--rm','--network=none','--user',str(os.getuid())+':'+str(os.getgid()),'--cap-drop=ALL','--security-opt=no-new-privileges','--memory=4g','-v','deskflow-db:/var/lib/clamav:ro','-v',tmp+':/input:ro','--entrypoint','clamscan','clamav/clamav:stable','--alert-encrypted=yes','--alert-exceeds-max=yes','--fail-if-cvd-older-than=14']
+                  if test:
+                      (root/'test.ndb').write_text('Deskflow.Test:0:*:'+content.hex()+'\n')
+                      args+=['-d','/input/test.ndb']
+                      args.remove('--fail-if-cvd-older-than=14')
+                  code=subprocess.run(args+['/input/item'],stdout=None if fixture else subprocess.DEVNULL,stderr=None if fixture else subprocess.DEVNULL,timeout=65).returncode
+                  if code not in (0,1): raise RuntimeError('Scanner unavailable. Files remain quarantined.')
+                  return 'clean' if code==0 else 'infected'
+          assert scan(b'Deskflow ordinary test document',fixture=True)=='clean'
+          assert scan(b'Deskflow harmless custom signature check',True,True)=='infected'
+          print('Scanner checks passed')
+          for i in range(20):
+              entry=exchange({})
+              if entry.get('empty'): break
+              result=scan(base64.b64decode(entry['data'],validate=True))
+              if not exchange({'key':entry['key'],'verdict':result})['accepted']: raise RuntimeError('Result rejected')
+          print('Queue checked')

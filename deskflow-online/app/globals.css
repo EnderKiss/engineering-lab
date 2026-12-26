@@ -413,3 +413,11 @@ details button {
     gap: 6px;
   }
 }
+.exports {
+  margin: 12px 0 18px;
+  justify-content: flex-end;
+}
+.exports button:first-child {
+  color: #086555;
+  border-color: #94c8be;
+}

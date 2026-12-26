@@ -18,7 +18,7 @@ export async function POST(req: Request) {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.length;
-      if (size > 2800000) return reply({ error: "Nội dung quá dài." }, 413);
+      if (size > 8389632) return reply({ error: "Nội dung quá dài." }, 413);
       raw += decoder.decode(value, { stream: true });
     }
     if (

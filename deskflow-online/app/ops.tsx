@@ -210,9 +210,9 @@ export function Operations({ team }: { team: string }) {
           <h2>Sao lưu nhóm</h2>
           <p>
             Tự sao lưu sau mỗi thay đổi nghiệp vụ, giữ phiên bản tự động cuối
-            ngày theo giờ Việt Nam. Giới hạn tổng tệp 64 MiB. JSON tải về bỏ nội
-            dung tệp chưa quét đạt. Bản JSON có dữ liệu riêng tư, hãy lưu ở nơi
-            an toàn.
+            ngày theo giờ Việt Nam. Giới hạn tổng tệp 128 MiB. JSON tải về bỏ
+            nội dung tệp chưa quét đạt. Bản JSON có dữ liệu riêng tư, hãy lưu ở
+            nơi an toàn.
           </p>
           <button
             disabled={busy}
@@ -319,8 +319,9 @@ export function TicketTools({
       <h2>Tệp đính kèm</h2>
       <small>
         PNG, JPG, PDF, TXT · 2 MiB mỗi tệp · tối đa 5 tệp. Tệp được cách ly đến
-        khi ClamAV quét đạt trên máy chạy tạm thời của GitHub Actions. Liên hệ
-        chủ hệ thống để chạy quét thủ công.
+        khi ClamAV quét đạt trên máy chạy tạm thời của GitHub Actions. Lịch quét
+        tự động mỗi 30 phút, có thể trễ khi hàng đợi đông. Tải lại phiếu để xem
+        kết quả.
       </small>
       <input
         aria-label="Đính kèm tệp"
@@ -420,7 +421,7 @@ function ImportFile({ team }: { team: string }) {
     lock(true);
     show("Đang kiểm tra…");
     try {
-      if (file.size > 96 * 1024 * 1024) throw Error("Tệp JSON vượt 96 MiB.");
+      if (file.size > 192 * 1024 * 1024) throw Error("Tệp JSON vượt 192 MiB.");
       const snapshot = JSON.parse(await file.text());
       if (
         !snapshot ||
@@ -439,9 +440,9 @@ function ImportFile({ team }: { team: string }) {
         snapshot.files.reduce(
           (n: number, f: { size: number }) => n + f.size,
           0,
-        ) > 67108864
+        ) > 134217728
       )
-        throw Error("Tổng tệp vượt 64 MiB.");
+        throw Error("Tổng tệp vượt 128 MiB.");
       if (
         prompt(
           "Thay thế toàn bộ nhóm bằng " +
@@ -468,8 +469,8 @@ function ImportFile({ team }: { team: string }) {
         f.key = result.key;
         delete f.data;
       }
-      if (new Blob([JSON.stringify(snapshot)]).size > 2750000)
-        throw Error("Phần dữ liệu ngoài tệp vượt 2,75 MB.");
+      if (new Blob([JSON.stringify(snapshot)]).size > 8388608)
+        throw Error("Phần dữ liệu ngoài tệp vượt 8 MiB.");
       show("Đang tạo bản an toàn và khôi phục…");
       await api("import", { team, confirm: team, snapshot });
       location.reload();
@@ -499,8 +500,8 @@ function ImportFile({ team }: { team: string }) {
         />
       </label>
       <small>
-        Chỉ dùng bản xuất đầy đủ của nhóm này. JSON tối đa 96 MiB, dữ liệu ngoài
-        tệp tối đa 2,75 MB.
+        Chỉ dùng bản xuất đầy đủ của nhóm này. JSON tối đa 192 MiB, dữ liệu
+        ngoài tệp tối đa 8 MiB.
       </small>
       <p role="status">{info}</p>
     </div>

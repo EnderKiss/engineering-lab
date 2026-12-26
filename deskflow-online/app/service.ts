@@ -160,6 +160,10 @@ async function perform(
     if (!bucket) throw new DeskError(503, "Không có kho lưu trữ.");
     if (action === "stage") return stage(bucket, team, input);
     if (input.confirm !== team) invalid();
+    if (
+      new TextEncoder().encode(JSON.stringify(input.snapshot)).length > 8388608
+    )
+      throw new DeskError(413, "Dữ liệu ngoài tệp vượt 8 MiB.");
     const snap = validateImport(input.snapshot, team, uid);
     const known = await list(
       "SELECT uid,email FROM members WHERE team=?",

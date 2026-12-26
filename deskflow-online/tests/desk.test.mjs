@@ -359,10 +359,10 @@ test("JSON restore validates membership, restores staged files and forces quaran
   assert.equal((await call("a", "queue", { team })).tickets.length, 1);
   assert.equal((await call.scan({})).data, btoa("ABC"));
 });
-test("64 MiB attachment budget, streamed export and rejected overflow", async (t) => {
+test("128 MiB attachment budget, streamed export and rejected overflow", async (t) => {
   const { snapshot, exportJson } = await import("../app/recovery.ts");
   const data = btoa("a".repeat(2097152));
-  const files = Array.from({ length: 32 }, (_, i) => ({
+  const files = Array.from({ length: 64 }, (_, i) => ({
     key: "key" + i,
     size: 2097152,
   }));
@@ -386,7 +386,7 @@ test("64 MiB attachment budget, streamed export and rejected overflow", async (t
     assert.ok(chunk.length < 3000000);
     count += chunk.length;
   }
-  assert.ok(count > 64 * 1024 * 1024);
+  assert.ok(count > 128 * 1024 * 1024);
   files.push({ key: "overflow", size: 1 });
   await assert.rejects(snapshot(db, bucket, "team", "manual", "admin"), {
     status: 413,
@@ -409,4 +409,37 @@ test("feed validation, network fallback and office override", async () => {
     dueAt(date, 1, { ...standard, extra: "2028-01-03" }, feed.dates),
     date + 3600000,
   );
+});
+test("scanner only accepts trusted public schedules and approved manual runs", async () => {
+  const { allowScanner } = await import("../app/identity.ts");
+  const c = {
+    repository_owner_id: "231892732",
+    repository_id: "1511181311",
+    repository_visibility: "public",
+    ref: "refs/heads/main",
+    event_name: "schedule",
+    runner_environment: "github-hosted",
+    workflow_ref:
+      "EnderKiss/engineering-lab/.github/workflows/deskflow-scan.yml@refs/heads/main",
+  };
+  assert.ok(allowScanner(c));
+  assert.ok(allowScanner({ ...c, event_name: "workflow_dispatch" }));
+  for (const patch of [
+    { repository_id: "fork" },
+    { event_name: "pull_request" },
+    { repository_visibility: "private" },
+    { workflow_ref: "another" },
+    { runner_environment: "self-hosted" },
+    { ref: "refs/heads/feature" },
+  ])
+    assert.ok(!allowScanner({ ...c, ...patch }));
+  const privateJob = {
+    ...c,
+    repository_id: "1512056701",
+    repository_visibility: "private",
+    workflow_ref:
+      "EnderKiss/deskflow-scanner/.github/workflows/scan.yml@refs/heads/main",
+  };
+  assert.ok(!allowScanner(privateJob));
+  assert.ok(allowScanner({ ...privateJob, event_name: "workflow_dispatch" }));
 });

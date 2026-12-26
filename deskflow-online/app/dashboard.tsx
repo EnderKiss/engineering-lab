@@ -17,7 +17,9 @@ const duration = (m: number | null) =>
       : Math.floor(m / 60) + " giờ " + (m % 60) + " phút";
 const percent = (n: number | null) =>
   n === null ? "—" : n.toLocaleString("vi-VN") + "%";
-export function Dashboard({ team }: { team: string }) {
+export function Dashboard({ team, name }: { team: string; name: string }) {
+  const [saving, busy] = useState(""),
+    [warning, warn] = useState("");
   const [days, period] = useState(30),
     [data, set] = useState<Report>(),
     [error, fail] = useState(""),
@@ -41,6 +43,20 @@ export function Dashboard({ team }: { team: string }) {
     };
   }, [days, team]);
   if (!data) return <p role="status">{error || "Đang tổng hợp…"}</p>;
+  const report = data;
+  async function save(format: "excel" | "pdf") {
+    if (saving) return;
+    busy(format);
+    warn("");
+    try {
+      const generator = await import("./reports");
+      await generator[format](report, name);
+    } catch {
+      warn("Không thể xuất báo cáo. Hãy kiểm tra kết nối rồi thử lại.");
+    } finally {
+      busy("");
+    }
+  }
   const peak = Math.max(
     1,
     ...data.timeline.flatMap((t) => [t.created, t.completed]),
@@ -73,6 +89,19 @@ export function Dashboard({ team }: { team: string }) {
         {date(data.from)} – {date(data.now)} · Giờ Việt Nam · Tồn hiện tại:{" "}
         {data.open} phiếu, <b className="high">{data.late} quá hạn</b>
       </p>
+      <div className="line exports">
+        <button disabled={!!saving} onClick={() => save("excel")}>
+          {saving === "excel" ? "Đang tạo…" : "Xuất Excel"}
+        </button>
+        <button
+          className="primary"
+          disabled={!!saving}
+          onClick={() => save("pdf")}
+        >
+          {saving === "pdf" ? "Đang tạo…" : "Xuất PDF"}
+        </button>
+        {warning && <span role="alert">{warning}</span>}
+      </div>
       <div className="scores">
         {[
           ["Tiếp nhận", data.created],

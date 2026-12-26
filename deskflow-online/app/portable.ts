@@ -104,7 +104,7 @@ export function validateImport(raw: unknown, team: string, uid: string) {
       );
       total += Number(f.size);
       counts.set(f.ticket, (counts.get(f.ticket) || 0) + 1);
-      check(total <= 64 * 1024 * 1024 && counts.get(f.ticket)! <= 5);
+      check(total <= 128 * 1024 * 1024 && counts.get(f.ticket)! <= 5);
     }
     return s;
   } catch {
