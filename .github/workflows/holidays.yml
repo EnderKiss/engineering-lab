@@ -1,0 +1,50 @@
+name: Vietnam holiday feed
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 19 1,15 * *"
+permissions: {}
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    outputs:
+      dates: ${{ steps.calendar.outputs.dates }}
+    steps:
+      - run: python -m pip install --only-binary=:all: holidays
+      - id: calendar
+        run: |
+          python - <<'PY'
+          import datetime, json, os, holidays
+          year = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=7))).year
+          days = holidays.country_holidays("VN", years=range(year, year+6), observed=True)
+          dates = sorted({d.isoformat() for d in days if year <= d.year < year+6})
+          assert all(8 <= sum(d.startswith(str(y)) for d in dates) <= 35 for y in range(year, year+6))
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              print("dates="+json.dumps(dates), file=f)
+          PY
+  publish:
+    needs: generate
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate dates and publish a data-only file
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DATES: ${{ needs.generate.outputs.dates }}
+        run: |
+          python - <<'PY'
+          import base64, datetime, json, os, subprocess
+          dates = json.loads(os.environ["DATES"])
+          assert 48 <= len(dates) <= 210 and dates == sorted(set(dates))
+          assert all(datetime.date.fromisoformat(d).isoformat()==d for d in dates)
+          path = 'repos/'+os.environ['GITHUB_REPOSITORY']+'/contents/calendar/vn.json'
+          old = subprocess.run(['gh','api',path],capture_output=True)
+          body = dict(message='Refresh Vietnam public holidays',branch='main')
+          if old.returncode==0:
+              previous=json.loads(old.stdout)
+              body['sha']=previous['sha']
+          doc=dict(updated=datetime.date.today().isoformat(),dates=dates)
+          body['content']=base64.b64encode((json.dumps(doc,indent=2)+'\n').encode()).decode()
+          subprocess.run(['gh','api','--method','PUT',path,'--input','-','--silent'],input=json.dumps(body).encode(),check=True)
+          PY
