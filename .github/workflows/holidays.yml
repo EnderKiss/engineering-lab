@@ -10,7 +10,7 @@ jobs:
     outputs:
       dates: ${{ steps.calendar.outputs.dates }}
     steps:
-      - run: python -m pip install --only-binary=:all: holidays
+      - run: "python -m pip install --only-binary=:all: holidays"
       - id: calendar
         run: |
           python - <<'PY'
