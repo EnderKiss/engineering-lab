@@ -8,6 +8,7 @@ const files = [
   "index.html",
   "tools.css",
   "deskflow.png",
+  "deskflow-online.png",
   "routelab.png",
   "chia-tien/index.html",
   "chia-tien/app.js",

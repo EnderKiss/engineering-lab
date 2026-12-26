@@ -2,7 +2,7 @@
 
 [Portfolio](https://enderkiss.github.io/engineering-lab/) · [Try RouteLab](https://enderkiss.github.io/engineering-lab/routelab/) · [CI results](https://github.com/EnderKiss/engineering-lab/actions/workflows/test.yml)
 
-Four JavaScript projects, including two browser-only utilities in Vietnamese. Built with AI assistance. All sample tickets are fictional.
+Four JavaScript and TypeScript projects, including two browser-only utilities in Vietnamese. Built with AI assistance. All sample tickets are fictional.
 
 ## Chia Tiền · Group expense calculator
 
@@ -31,9 +31,17 @@ npm test
 npm start
 ```
 
-Open [the gallery](http://127.0.0.1:3000/), [Deskflow](http://127.0.0.1:3000/deskflow/) or [RouteLab](http://127.0.0.1:3000/routelab/). The first launch creates a local, Git-ignored deskflow.sqlite file. Set DB_PATH to `:memory:` for an ephemeral demo.
+Open [the gallery](http://127.0.0.1:3000/), [legacy Deskflow](http://127.0.0.1:3000/deskflow/) or [RouteLab](http://127.0.0.1:3000/routelab/). The first launch creates a local, Git-ignored deskflow.sqlite file. Set DB_PATH to `:memory:` for an ephemeral demo.
 
-## Deskflow
+## Deskflow Online
+
+[Open Deskflow](https://deskflow-enderkiss.stellarpear256.chatgpt.site) · [Source and setup](deskflow-online/) · [Access rules](deskflow-online/app/service.ts) · [Role tests](deskflow-online/tests/desk.test.mjs)
+
+Sign in with ChatGPT and create a private team or request access with a group code. Administrators approve accounts and manage access. IT agents handle the team queue. Requesters only see their own tickets. The React interface uses a TypeScript Worker, D1 storage, server-side filtering, pagination and version checks. The hosted application uses an independent database.
+
+![Deskflow sign-in](docs/deskflow-online.png)
+
+### Legacy local prototype
 
 [UI](deskflow/app.js) · [HTTP API](server.js) · [Database](deskflow/store.js)
 
