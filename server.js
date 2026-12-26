@@ -5,6 +5,17 @@ const files = [
   "deskflow/index.html",
   "deskflow/app.js",
   "style.css",
+  "index.html",
+  "tools.css",
+  "deskflow.png",
+  "routelab.png",
+  "chia-tien/index.html",
+  "chia-tien/app.js",
+  "chia-tien/split.js",
+  "gon-anh/index.html",
+  "gon-anh/app.js",
+  "gon-anh/compress.js",
+  "gon-anh/zip.js",
   "routelab/index.html",
   "routelab/app.js",
   "routelab/search.js",
@@ -21,13 +32,14 @@ export function server(store) {
     try {
       const path =
         req.url === "/"
-          ? "deskflow/index.html"
+          ? "index.html"
           : req.url.slice(1).replace(/\/$/, "/index.html");
       if (req.method === "GET" && files.includes(path)) {
         const mime = {
           html: "text/html",
           js: "text/javascript",
           css: "text/css",
+          png: "image/png",
         }[path.split(".").pop()];
         return res
           .writeHead(200, { "Content-Type": mime + "; charset=utf-8" })

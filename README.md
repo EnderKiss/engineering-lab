@@ -2,7 +2,23 @@
 
 [Portfolio](https://enderkiss.github.io/engineering-lab/) · [Try RouteLab](https://enderkiss.github.io/engineering-lab/routelab/) · [CI results](https://github.com/EnderKiss/engineering-lab/actions/workflows/test.yml)
 
-Two JavaScript apps exploring how to keep data consistent and how to verify the output of a search algorithm. Built with AI assistance. All sample tickets are fictional.
+Four JavaScript projects, including two browser-only utilities in Vietnamese. Built with AI assistance. All sample tickets are fictional.
+
+## Chia Tiền · Group expense calculator
+
+[Try Chia Tiền](https://enderkiss.github.io/engineering-lab/chia-tien/) · [Settlement code](docs/chia-tien/split.js)
+
+Choose a different payer and subset of participants for each expense. Try the example group, edit a bill, then copy the settlement into a chat. Whole đồng remainders go to participants in group order. The algorithm matches debtors to creditors without guaranteeing the fewest possible transfers. One group persists in local storage. Copy the report before clearing browser data. There is no cross-device sync or real payment processing.
+
+![Group settlement](docs/chia-tien.png)
+
+## Gọn Ảnh · Image compression
+
+[Try Gọn Ảnh](https://enderkiss.github.io/engineering-lab/gon-anh/) · [Encoder](docs/gon-anh/compress.js) · [ZIP writer](docs/gon-anh/zip.js)
+
+Select up to 20 JPEG, PNG or WebP files, set a per-image byte budget and download JPG or WebP files individually or as a ZIP. Canvas encoding runs locally, searches quality settings and reduces dimensions when necessary. No images are uploaded. Review fine text before submission. Animated images become stills and JPEG flattens transparency onto white.
+
+![Batch compression](docs/gon-anh.png)
 
 ## Run locally
 
@@ -15,7 +31,7 @@ npm test
 npm start
 ```
 
-Open [Deskflow](http://127.0.0.1:3000/deskflow/) or [RouteLab](http://127.0.0.1:3000/routelab/). The first launch creates a local, Git-ignored deskflow.sqlite file. Set DB_PATH to `:memory:` for an ephemeral demo.
+Open [the gallery](http://127.0.0.1:3000/), [Deskflow](http://127.0.0.1:3000/deskflow/) or [RouteLab](http://127.0.0.1:3000/routelab/). The first launch creates a local, Git-ignored deskflow.sqlite file. Set DB_PATH to `:memory:` for an ephemeral demo.
 
 ## Deskflow
 
@@ -51,6 +67,6 @@ Moving to a neighboring cell costs 1 on normal ground or 5 on sand. Walls block 
 
 ## Verification
 
-Run `npm test` for [five tests](tests/apps.test.js) covering SQLite persistence, concurrent HTTP requests, invalid input, pathfinding edge cases and 300 deterministic maps. An independent repeated-relaxation solver checks optimal cost. Tests also validate path endpoints, adjacency and terrain cost. GitHub Actions runs these checks on pushes and pull requests.
+Run `npm test` for [core tests](tests/apps.test.js) covering SQLite persistence, concurrent HTTP requests, invalid input, pathfinding edge cases and 300 deterministic maps. An independent repeated-relaxation solver checks optimal cost. Tests also validate path endpoints, adjacency and terrain cost. The [utility tests](tests/tools.test.js) cover rounding, input validation, 500 settlement scenarios and ZIP integrity. GitHub Actions runs these checks on pushes and pull requests.
 
 Local browser checks covered ticket creation, filtering, status updates, grid editing and algorithm switching in Edge at 390 and 1360 CSS pixels. Browser checks are separate from CI.
