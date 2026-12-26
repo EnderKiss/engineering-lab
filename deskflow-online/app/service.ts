@@ -1,11 +1,41 @@
+import { DeskError, snapshot, recover, type Snapshot } from "./recovery.ts";
+import { dueAt, standard, valid } from "./calendar.ts";
+export { DeskError };
 type User = { userId: string; email: string };
 type Data = Record<string, unknown>;
-export class DeskError extends Error {
-  status: number;
-  constructor(status: number, message: string) {
-    super(message);
-    this.status = status;
+export async function execute(
+  db: D1Database,
+  user: User | null,
+  input: Data,
+  config: Cloudflare.Env = {},
+) {
+  const result = await perform(db, user, input, config);
+  if (
+    config.BUCKET &&
+    user &&
+    [
+      "createTeam",
+      "join",
+      "role",
+      "sla",
+      "new",
+      "update",
+      "attach",
+      "restore",
+      "recover",
+    ].includes(String(input.action))
+  ) {
+    const team =
+      input.action === "createTeam"
+        ? (result as { id: string }).id
+        : String(input.team).trim();
+    try {
+      await snapshot(db, config.BUCKET, team, "auto", user.email);
+    } catch {
+      return { ...result, backupWarning: true };
+    }
   }
+  return result;
 }
 function deny(): never {
   throw new DeskError(403, "Bạn không có quyền thực hiện thao tác này.");
@@ -19,7 +49,7 @@ function field(v: unknown, max = 100, empty = false) {
   return v.trim();
 }
 const active = "('admin','agent','requester')";
-export async function execute(
+async function perform(
   db: D1Database,
   user: User | null,
   input: Data,
@@ -96,8 +126,11 @@ export async function execute(
       mutation,
     );
   const policy = (
-    await list("SELECT high,normal,low FROM teams WHERE id=?", team)
+    await list("SELECT high,normal,low,calendar FROM teams WHERE id=?", team)
   )[0] as Record<string, number>;
+  const calendar = policy.calendar
+    ? JSON.parse(String(policy.calendar))
+    : standard;
   const bucket = config.BUCKET;
   const deadline =
     "coalesce(t.due,t.created+3600000*(case t.priority when 'high' then 4 when 'normal' then 24 else 72 end))";
@@ -105,6 +138,7 @@ export async function execute(
     if (role !== "admin") deny();
     return {
       policy,
+      calendar,
       automatic: !!(config.RESEND_API_KEY && config.DESKFLOW_FROM),
       events: await list(
         "SELECT * FROM history WHERE team=? ORDER BY id DESC LIMIT 100",
@@ -118,6 +152,14 @@ export async function execute(
   }
   if (action === "sla") {
     if (role !== "admin") deny();
+    const updated = { ...calendar };
+    for (const key of Object.keys(standard))
+      if (input[key] !== undefined) updated[key] = input[key];
+    if (!valid(updated))
+      throw new DeskError(
+        400,
+        "Kiểm tra giờ làm, nghỉ trưa và ngày theo định dạng YYYY-MM-DD.",
+      );
     const hours = ["high", "normal", "low"].map((k) => Number(input[k]));
     if (
       hours.some((n) => !Number.isInteger(n) || n < 1 || n > 8760) ||
@@ -126,7 +168,12 @@ export async function execute(
     )
       throw new DeskError(400, "Nhập số giờ tăng dần từ 1 đến 8.760.");
     await db.batch([
-      stmt("UPDATE teams SET high=?,normal=?,low=? WHERE id=?", ...hours, team),
+      stmt(
+        "UPDATE teams SET high=?,normal=?,low=?,calendar=? WHERE id=?",
+        ...hours,
+        JSON.stringify(updated),
+        team,
+      ),
       log("Thay đổi SLA", hours.join(" / ") + " giờ"),
     ]);
     return { ok: true };
@@ -145,7 +192,7 @@ export async function execute(
     )[0];
     if (!ticket) deny();
     const files = await list(
-      "SELECT key,name,size FROM files WHERE team=? AND ticket=? ORDER BY at",
+      "SELECT key,name,size,scan FROM files WHERE team=? AND ticket=? ORDER BY at",
       team,
       id,
     );
@@ -162,6 +209,8 @@ export async function execute(
     if (action === "download") {
       const file = files.find((f) => f.key === input.key);
       if (!file) deny();
+      if (file.scan !== "clean")
+        throw new DeskError(423, "Tệp chưa đạt kiểm tra ClamAV.");
       const obj = await bucket.get(String(file.key));
       if (!obj) throw new DeskError(404, "Không tìm thấy tệp.");
       return { data: await obj.text() };
@@ -217,51 +266,11 @@ export async function execute(
     }
     return { ok: true };
   }
-  if (["backup", "export", "restore"].includes(String(action))) {
+  if (["backup", "export", "restore", "recover"].includes(String(action))) {
     if (role !== "admin") deny();
     if (!bucket) throw new DeskError(503, "Kho sao lưu chưa sẵn sàng.");
     if (action === "backup") {
-      const key = "backups/" + team + "/" + mutation;
-      const [tickets, files, events, members] = await db.batch<
-        Record<string, unknown>
-      >([
-        stmt("SELECT * FROM tickets WHERE team=?", team),
-        stmt("SELECT * FROM files WHERE team=?", team),
-        stmt("SELECT * FROM history WHERE team=?", team),
-        stmt("SELECT * FROM members WHERE team=?", team),
-      ]);
-      if (
-        files.results.reduce((n, f) => n + Number(f.size), 0) >
-        12 * 1024 * 1024
-      )
-        throw new DeskError(413, "Tổng tệp vượt giới hạn sao lưu 12 MB.");
-      const copies = [];
-      for (const file of files.results) {
-        const obj = await bucket.get(String(file.key));
-        if (!obj) throw new DeskError(409, "Thiếu tệp gốc. Dừng sao lưu.");
-        copies.push({ ...file, data: await obj.text() });
-      }
-      const snapshot = {
-        format: 1,
-        team,
-        at: now,
-        policy,
-        tickets: tickets.results,
-        files: copies,
-        events: events.results,
-        members: members.results,
-      };
-      await bucket.put(key, JSON.stringify(snapshot));
-      await db.batch([
-        stmt(
-          "INSERT INTO snapshots(key,team,at,total) VALUES(?,?,?,?)",
-          key,
-          team,
-          now,
-          tickets.results.length,
-        ),
-        log("Tạo bản sao lưu", tickets.results.length + " phiếu"),
-      ]);
+      await snapshot(db, bucket, team, "manual", email);
       return { ok: true };
     }
     const key = field(input.key, 150);
@@ -277,9 +286,25 @@ export async function execute(
       deny();
     const object = await bucket.get(key);
     if (!object) throw new DeskError(404, "Không tìm thấy bản sao.");
+    const snap = await object.json<Snapshot>();
+    if (action === "recover") {
+      if (input.confirm !== team) invalid();
+      await recover(db, bucket, team, uid, email, snap);
+      return { ok: true };
+    }
     if (action === "export") {
+      const clean = new Set(
+        (
+          await list(
+            "SELECT key FROM files WHERE team=? AND scan='clean'",
+            team,
+          )
+        ).map((f) => f.key),
+      );
+      for (const f of snap.files) if (!clean.has(f.key)) f.data = "";
+
       await log("Tải bản sao lưu").run();
-      return new Response(object.body, {
+      return new Response(JSON.stringify(snap), {
         headers: {
           "Content-Type": "application/json",
           "Content-Disposition": 'attachment; filename="deskflow.json"',
@@ -287,12 +312,6 @@ export async function execute(
         },
       });
     }
-    const snap = await object.json<{
-      team: string;
-      at: number;
-      tickets: Record<string, unknown>[];
-      files: { ticket: number; key: string; data: string }[];
-    }>();
     const id = Number(input.id),
       old = snap.tickets.find((t) => t.id === id);
     if (snap.team !== team || !old || !Number.isInteger(input.version))
@@ -311,8 +330,14 @@ export async function execute(
       ).length
     )
       throw new DeskError(409, "Phiếu đã thay đổi. Hãy tải lại.");
-    for (const file of snap.files.filter((f) => f.ticket === id))
+    for (const file of snap.files.filter((f) => f.ticket === id)) {
       await bucket.put(file.key, file.data);
+      await stmt(
+        "UPDATE files SET scan='pending' WHERE team=? AND key=?",
+        team,
+        file.key,
+      ).run();
+    }
     const [row] = await db.batch([
       stmt(
         "UPDATE tickets SET state=?,agent=?,note=?,updated=?,due=?,version=version+1,mutation=? WHERE team=? AND id=? AND version=?",
@@ -367,7 +392,7 @@ export async function execute(
         priority,
         now,
         now,
-        now + policy[priority] * 3600000,
+        dueAt(now, policy[priority], calendar),
         mutation,
         team,
         uid,

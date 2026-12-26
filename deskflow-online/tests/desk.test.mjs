@@ -1,3 +1,5 @@
+import { dueAt, standard } from "../app/calendar.ts";
+import { scanQueue } from "../app/scan.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
@@ -18,6 +20,12 @@ function fixture(t, config = {}) {
       "utf8",
     ),
   );
+  sqlite.exec(
+    readFileSync(
+      new URL("../drizzle/0002_brown_vision.sql", import.meta.url),
+      "utf8",
+    ),
+  );
   t.after(() => sqlite.close());
   const db = {
     prepare(sql) {
@@ -35,7 +43,7 @@ function fixture(t, config = {}) {
     },
     batch: (queries) => queries.map((q) => q.run()),
   };
-  return (id, action, data = {}) =>
+  const call = (id, action, data = {}) =>
     execute(
       db,
       id ? { userId: id, email: id + "@example.test" } : null,
@@ -45,6 +53,8 @@ function fixture(t, config = {}) {
       },
       config,
     );
+  call.scan = (request) => scanQueue(db, config.BUCKET, request);
+  return call;
 }
 const sample = { subject: "VPN", details: "Connection lost", priority: "high" };
 test("anonymous, pending and blocked identities cannot read the queue", async (t) => {
@@ -148,7 +158,7 @@ test("SLA is fixed at creation, access checks protect files, restore preserves h
   await call("a", "new", { team, ...sample });
   const ticket = (await call("a", "queue", { team })).tickets[0],
     id = ticket.id;
-  assert.equal(ticket.due - ticket.created, 7200000);
+  assert.equal(ticket.due, dueAt(ticket.created, 2));
   const file = { team, id, name: "test.txt", data: btoa("hello") };
   await assert.rejects(call("b", "attach", file), { status: 403 });
   await assert.rejects(call("a", "attach", { ...file, name: "test.png" }), {
@@ -159,9 +169,16 @@ test("SLA is fixed at creation, access checks protect files, restore preserves h
   await assert.rejects(call("b", "download", { team, id, key: files[0].key }), {
     status: 403,
   });
+  await assert.rejects(call("a", "download", { team, id, key: files[0].key }), {
+    status: 423,
+  });
+  const pending = await call.scan({});
+  assert.equal(pending.data, file.data);
+  await call.scan({ key: pending.key, verdict: "clean" });
   await call("a", "backup", { team });
   const { backups } = await call("a", "admin", { team });
-  const key = backups[0].key;
+  const key = backups.find((b) => b.kind === "manual").key;
+  assert.ok(backups.some((b) => b.kind === "auto"));
   const copy = await (await call("a", "export", { team, key })).json();
   assert.equal(copy.files[0].data, file.data);
   const { draft } = await call("a", "update", {
@@ -174,12 +191,30 @@ test("SLA is fixed at creation, access checks protect files, restore preserves h
   assert.match(draft, /^mailto:/);
   objects.delete(files[0].key);
   await call("a", "restore", { team, key, id, version: 2 });
+  await call.scan({ key: files[0].key, verdict: "clean" });
   assert.equal(
     (await call("a", "download", { team, id, key: files[0].key })).data,
     file.data,
   );
   assert.equal((await call("a", "queue", { team })).tickets[0].state, "open");
-  assert.equal((await call("a", "detail", { team, id })).events.length, 4);
+  assert.equal((await call("a", "detail", { team, id })).events.length, 6);
+  await call("a", "new", { team, ...sample });
+  await call("a", "role", { team, uid: "b", role: "blocked" });
+  await assert.rejects(call("a", "recover", { team, key }), { status: 400 });
+  await call("a", "recover", { team, key, confirm: team });
+  assert.equal((await call("a", "queue", { team })).tickets.length, 1);
+  assert.equal((await call("b", "queue", { team })).role, "requester");
+  const restored = await call.scan({});
+  assert.equal(restored.data, file.data);
+  await call.scan({ key: restored.key, verdict: "infected" });
+  await assert.rejects(call("a", "download", { team, id, key: restored.key }), {
+    status: 423,
+  });
+  assert.ok(
+    (await call("a", "admin", { team })).backups.some(
+      (b) => b.kind === "safety",
+    ),
+  );
   await assert.rejects(call("a", "restore", { team, key, id, version: 2 }), {
     status: 409,
   });
@@ -216,7 +251,7 @@ test("Resend uses the requester address and falls back to a draft on failure", a
 });
 test("SLA boundaries, policy changes and resolved tickets", async (t) => {
   const call = fixture(t),
-    start = Date.now();
+    start = Date.parse("2027-03-01T08:00:00+07:00");
   const clock = t.mock.method(Date, "now", () => start);
   const { id: team } = await call("a", "createTeam", { name: "IT" });
   await call("a", "new", { team, ...sample });
@@ -236,4 +271,18 @@ test("SLA boundaries, policy changes and resolved tickets", async (t) => {
     state: "done",
   });
   assert.equal((await call("a", "queue", { team })).late, 0);
+});
+test("Vietnam hours skip lunch, weekends, Tet and configurable closure days", () => {
+  const vn = (s) => Date.parse(s + ":00+07:00");
+  assert.equal(dueAt(vn("2027-03-05T11:30"), 2), vn("2027-03-05T14:30"));
+  assert.equal(dueAt(vn("2027-03-05T16:30"), 2), vn("2027-03-08T09:30"));
+  assert.equal(dueAt(vn("2027-02-03T16:00"), 2), vn("2027-02-11T09:00"));
+  assert.equal(
+    dueAt(vn("2027-03-05T19:00"), 1, { ...standard, holidays: "2027-03-08" }),
+    vn("2027-03-09T09:00"),
+  );
+  assert.equal(
+    dueAt(vn("2027-03-05T19:00"), 1, { ...standard, extra: "2027-03-06" }),
+    vn("2027-03-06T09:00"),
+  );
 });

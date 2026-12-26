@@ -311,3 +311,18 @@ details button {
 .panel .item {
   overflow-wrap: anywhere;
 }
+.workhours {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 14px;
+}
+.workhours label {
+  margin: 6px 0;
+}
+.panel textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+.panel small + button {
+  margin-top: 10px;
+}

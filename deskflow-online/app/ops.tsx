@@ -9,18 +9,20 @@ type EventRow = {
   event: string;
   note: string;
 };
-type Snapshot = { key: string; at: number; total: number };
+type Snapshot = { kind: string; key: string; at: number; total: number };
 type Settings = {
   events: EventRow[];
   automatic: boolean;
   backups: Snapshot[];
+  calendar: Record<string, string>;
   policy: Record<string, number>;
 };
 type Detail = {
   events: EventRow[];
-  files: { name: string; key: string; size: number }[];
+  files: { scan: string; name: string; key: string; size: number }[];
 };
-const date = (n: number) => new Date(n).toLocaleString("vi-VN");
+const date = (n: number) =>
+  new Date(n).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
 function History({ rows }: { rows: EventRow[] }) {
   return (
     <div>
@@ -116,8 +118,8 @@ export function Operations({ team }: { team: string }) {
         <section className="panel">
           <h2>Thời hạn xử lý SLA</h2>
           <p>
-            Tính theo giờ liên tục từ lúc tạo phiếu. Thay đổi chỉ áp dụng cho
-            phiếu mới.
+            Tính theo giờ làm việc từ thứ Hai đến thứ Sáu (UTC+7), trừ nghỉ trưa
+            và lễ. Thay đổi chỉ áp dụng cho phiếu mới.
           </p>
           <form
             onSubmit={(e) => {
@@ -144,6 +146,41 @@ export function Operations({ team }: { team: string }) {
                 </label>
               ),
             )}
+            <div className="workhours">
+              {Object.entries({
+                start: "Bắt đầu",
+                pause: "Nghỉ trưa",
+                resume: "Làm lại",
+                end: "Kết thúc",
+              }).map(([key, title]) => (
+                <label key={key}>
+                  {title}
+                  <input
+                    required
+                    type="time"
+                    name={key}
+                    defaultValue={data.calendar[key]}
+                  />
+                </label>
+              ))}
+            </div>
+            <small>
+              Tự loại 01/01, 30/04, 01/05, 02/09, 24/11. Đã điền ngày nghỉ bổ
+              sung cho 2026–2027. Kiểm tra và cập nhật hàng năm.
+            </small>
+            <label>
+              Ngày nghỉ bổ sung (YYYY-MM-DD)
+              <textarea
+                name="holidays"
+                rows={5}
+                defaultValue={data.calendar.holidays}
+              />
+            </label>
+            <label>
+              Ngày làm bù, ưu tiên trên ngày nghỉ
+              <textarea name="extra" defaultValue={data.calendar.extra} />
+            </label>
+            <small>Phân cách ngày bằng khoảng trắng hoặc dấu phẩy.</small>
             <button disabled={busy}>Lưu SLA</button>
           </form>
           <hr />
@@ -157,8 +194,10 @@ export function Operations({ team }: { team: string }) {
         <section className="panel">
           <h2>Sao lưu nhóm</h2>
           <p>
-            Lưu phiếu, lịch sử, thành viên, SLA và tệp (tổng tối đa 12 MiB). Bản
-            JSON có dữ liệu riêng tư, hãy lưu ở nơi an toàn.
+            Tự sao lưu sau mỗi thay đổi nghiệp vụ, giữ phiên bản tự động cuối
+            ngày theo giờ Việt Nam. Giới hạn tổng tệp 12 MiB. JSON tải về bỏ nội
+            dung tệp chưa quét đạt. Bản JSON có dữ liệu riêng tư, hãy lưu ở nơi
+            an toàn.
           </p>
           <button
             disabled={busy}
@@ -170,12 +209,19 @@ export function Operations({ team }: { team: string }) {
             Sao lưu ngay
           </button>
           <p>
-            Khôi phục từng phiếu trong trang chi tiết. Hiển thị 25 bản gần nhất.
+            Khôi phục toàn nhóm thay thế phiếu, lịch sử, thành viên, quyền và
+            lịch làm việc. Hệ thống sao lưu trước khi thay thế. Tệp khôi phục
+            phải quét lại. Hiển thị 25 bản gần nhất.
           </p>
           {data.backups.map((b) => (
             <div className="item" key={b.key}>
               <p>
-                {date(b.at)} · {b.total} phiếu
+                {b.kind === "auto"
+                  ? "Tự động"
+                  : b.kind === "safety"
+                    ? "Trước khôi phục"
+                    : "Thủ công"}{" "}
+                · {date(b.at)} · {b.total} phiếu
               </p>
               <button
                 disabled={busy}
@@ -199,6 +245,25 @@ export function Operations({ team }: { team: string }) {
                 }
               >
                 Tải JSON
+              </button>{" "}
+              <button
+                className="high"
+                disabled={busy}
+                onClick={() => {
+                  if (
+                    prompt(
+                      "Khôi phục toàn nhóm về " +
+                        date(b.at) +
+                        "? Các thay đổi sau thời điểm này sẽ được thay thế, kể cả phân quyền. Nhập KHOI PHUC để tiếp tục.",
+                    ) === "KHOI PHUC"
+                  )
+                    run(async () => {
+                      await api("recover", { team, key: b.key, confirm: team });
+                      location.reload();
+                    });
+                }}
+              >
+                Khôi phục toàn nhóm
               </button>
             </div>
           ))}
@@ -237,8 +302,9 @@ export function TicketTools({
       <hr />
       <h2>Tệp đính kèm</h2>
       <small>
-        PNG, JPG, PDF, TXT · 2 MiB mỗi tệp · tối đa 5 tệp. Chỉ mở tệp từ nguồn
-        tin cậy.
+        PNG, JPG, PDF, TXT · 2 MiB mỗi tệp · tối đa 5 tệp. Tệp được cách ly đến
+        khi ClamAV quét đạt trên máy chạy tạm thời của GitHub Actions. Liên hệ
+        chủ hệ thống để chạy quét thủ công.
       </small>
       <input
         aria-label="Đính kèm tệp"
@@ -262,7 +328,7 @@ export function TicketTools({
                 name: file.name,
                 data: btoa(raw),
               });
-            }, "Đã đính kèm tệp.");
+            }, "Đã tải lên, đang cách ly chờ quét.");
         }}
       />
       {data?.files.map((file) => (
@@ -270,7 +336,7 @@ export function TicketTools({
           <b>{file.name}</b>
           <small>{Math.ceil(file.size / 1024)} KiB</small>
           <button
-            disabled={busy}
+            disabled={busy || file.scan !== "clean"}
             onClick={() =>
               run(async () => {
                 const result = await api<{ data: string }>("download", {
@@ -292,7 +358,11 @@ export function TicketTools({
               })
             }
           >
-            Tải tệp
+            {file.scan === "clean"
+              ? "Tải tệp"
+              : file.scan === "infected"
+                ? "Đã cách ly"
+                : "Chờ quét"}
           </button>
         </div>
       ))}

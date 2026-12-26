@@ -10,6 +10,7 @@ export const teams = sqliteTable("teams", {
   name: text().notNull(),
   high: integer().notNull().default(4),
   normal: integer().notNull().default(24),
+  calendar: text(),
   low: integer().notNull().default(72),
 });
 export const members = sqliteTable(
@@ -69,6 +70,7 @@ export const files = sqliteTable(
     team: text().notNull(),
     ticket: integer().notNull(),
     name: text().notNull(),
+    scan: text().notNull().default("pending"),
     size: integer().notNull(),
     at: integer().notNull(),
   },
@@ -80,6 +82,7 @@ export const snapshots = sqliteTable(
     key: text().primaryKey(),
     team: text().notNull(),
     at: integer().notNull(),
+    kind: text().notNull().default("manual"),
     total: integer().notNull(),
   },
   (t) => [index("backup_by_team").on(t.team, t.at)],

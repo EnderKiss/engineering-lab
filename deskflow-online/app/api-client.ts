@@ -12,5 +12,9 @@ export async function api<
   }
   const result = (await res.json()) as T & { error?: string };
   if (!res.ok) throw Error(result.error || "Vui lòng thử lại.");
+  if ((result as { backupWarning?: boolean }).backupWarning)
+    alert(
+      "Dữ liệu đã lưu nhưng sao lưu tự động thất bại. Hãy báo quản trị viên kiểm tra giới hạn tệp và sao lưu lại.",
+    );
   return result;
 }
