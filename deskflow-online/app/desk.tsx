@@ -28,6 +28,7 @@ type Ticket = {
   created: number;
   updated: number;
 };
+type Notice = { key: string; id: number; event: string; subject: string; at: number; read: boolean };
 type Queue = {
   soon: number;
   late: number;
@@ -60,10 +61,18 @@ export default function Desk() {
     failed?: boolean;
     sent?: boolean;
   }>({});
+  const [items, setItems] = useState<Notice[]>([]);
+  const [unreadOnly, setUnreadOnly] = useState(false);
+  const [inboxError, setInboxError] = useState("");
+  const inboxRequest = useRef(0);
   const request = useRef(0);
   function change(id: string) {
     request.current++;
     setMail({});
+    inboxRequest.current++;
+    setItems([]);
+    setInboxError("");
+    setUnreadOnly(false);
     setTeam(id);
     setQueue(null);
     setPage(0);
@@ -118,6 +127,36 @@ export default function Desk() {
       document.removeEventListener("visibilitychange", refresh);
     };
   }, [team, tab, ticket, selected?.role, page, state, q, revision]);
+  const unread = items.filter(item => !item.read);
+  async function syncInbox(mark?: string[], ticketId?: number) {
+    const n = ++inboxRequest.current;
+    try {
+      const result = await api<{items: Notice[]}>("inbox", {team, mark});
+      if (n !== inboxRequest.current) return;
+      setItems(result.items);
+      setInboxError("");
+      if (ticketId !== undefined) {
+        const response = await api<Queue>("queue", {team, ticketId});
+        if (n !== inboxRequest.current) return;
+        if (!response.tickets.length) throw Error("Phiếu không còn khả dụng.");
+        setQueue(current => current && {...current, role: response.role});
+        select(response.tickets[0]);
+        view("list");
+      }
+    } catch (e) {
+      if (n === inboxRequest.current) {
+        setItems([]);
+        setInboxError((e as Error).message);
+      }
+    }
+  }
+  useEffect(() => {
+    if (!team || !queue?.role || tab === "teams") return;
+    const poll = () => { if (!document.hidden) void syncInbox(); };
+    poll();
+    const timer = setInterval(poll, 60000);
+    return () => { clearInterval(timer); inboxRequest.current++; };
+  }, [team, queue?.role, tab, revision]);
   async function save(action: string, data: object) {
     if (busy) return;
     wait(true);
@@ -256,6 +295,9 @@ export default function Desk() {
                 </button>
               ) : (
                 <>
+                  <button className="inboxButton" onClick={() => view("inbox")}>
+                    Thông báo {unread.length > 0 && <b>{unread.length}</b>}
+                  </button>
                   {queue.role !== "requester" && (
                     <button onClick={() => view("dashboard")}>Thống kê</button>
                   )}{" "}
@@ -274,7 +316,36 @@ export default function Desk() {
               )}
             </div>
           </div>
-          {tab === "dashboard" && queue.role !== "requester" ? (
+          {tab === "inbox" ? (
+            <section className="panel inbox">
+              <div className="line spread">
+                <h2>Thông báo</h2>
+                <button disabled={!unread.length}
+                  onClick={() => syncInbox(unread.map(item => item.key))}>
+                  Đánh dấu tất cả đã đọc
+                </button>
+              </div>
+              <p>50 thông báo gần nhất của {selected.name} · {unread.length} chưa đọc</p>
+              <div className="line">
+                <button aria-pressed={!unreadOnly} onClick={() => setUnreadOnly(false)}>Tất cả</button>
+                <button aria-pressed={unreadOnly} onClick={() => setUnreadOnly(true)}>Chưa đọc</button>
+                <button onClick={() => syncInbox()}>Làm mới</button>
+              </div>
+              {inboxError ? <p role="alert">{inboxError}</p> :
+                !(unreadOnly ? unread : items).length && <p role="status">
+                  {unreadOnly ? "Bạn đã đọc hết thông báo." : "Chưa có thông báo."}
+                </p>}
+              {(unreadOnly ? unread : items).map(item => (
+                <div key={item.key} className={"notice" + (item.read ? "" : " fresh")}>
+                  <button className="noticeLink" onClick={() => syncInbox([item.key], item.id)}>
+                    <strong>{item.event}</strong> · #{item.id} {item.subject}
+                    <small>{time(item.at)} · {item.read ? "Đã đọc" : "Chưa đọc"}</small>
+                  </button>
+                  {!item.read && <button onClick={() => syncInbox([item.key])}>Đánh dấu đã đọc</button>}
+                </div>
+              ))}
+            </section>
+          ) : tab === "dashboard" && queue.role !== "requester" ? (
             <Dashboard key={team} team={team} name={selected.name} />
           ) : tab === "ops" && queue.role === "admin" ? (
             <Operations key={team} team={team} />

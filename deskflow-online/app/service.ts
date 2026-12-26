@@ -1,3 +1,4 @@
+import { inbox } from "./inbox.ts";
 import { fileBytes, encodedLimit, warningWindow } from "./limits.ts";
 import { deadline, heartbeat, home, sendMail } from "./mail.ts";
 import { validateImport, stage } from "./portable.ts";
@@ -139,6 +140,20 @@ async function perform(
     ? JSON.parse(String(policy.calendar))
     : standard;
   const bucket = config.BUCKET;
+  if (action === "inbox") {
+    if (!bucket) throw new DeskError(503, "Chưa kết nối được kho thông báo.");
+    return inbox(db, bucket, team, uid, input.mark);
+  }
+  if (action === "testMail") {
+    if (role !== "admin") deny();
+    if (!config.RESEND_API_KEY || !config.DESKFLOW_FROM)
+      throw new DeskError(503, "Thiếu cấu hình Resend trên Sites.");
+    const sent = await sendMail(config, email, "Deskflow · Kiểm tra email",
+      "Deskflow đã kết nối Resend. Bạn có thể nhận thông báo tại địa chỉ này.",
+      "check-" + uid + "-" + Math.floor(now / 86400000));
+    if (!sent) throw new DeskError(502, "Resend chưa tiếp nhận. Kiểm tra khóa, tên miền gửi và hạn mức.");
+    return { sent };
+  }
   if (action === "performance") {
     if (role === "requester") deny();
     const days = Number(input.days);
@@ -527,12 +542,15 @@ async function perform(
  JOIN members a ON a.team=t.team AND a.uid=t.author
  LEFT JOIN members b ON b.team=t.team AND b.uid=t.agent
  WHERE t.team=? AND (m.role IN ('agent','admin') OR (m.role='requester' AND t.author=m.uid))`;
+  if (input.ticketId !== undefined && !Number.isSafeInteger(input.ticketId)) invalid();
   const tickets = await list(
     `SELECT t.id,${deadline} due,t.subject,t.details,t.state,t.priority,t.version,t.note,t.created,t.updated,a.email author,b.email agent ${where}
- AND (?='' OR t.state=? OR (?='late' AND t.state!='done' AND ${deadline}<?) OR (?='soon' AND t.state!='done' AND ${deadline} BETWEEN ? AND ?)) AND (?='' OR instr(lower(t.subject||' '||a.email||' #'||t.id),lower(?))>0)
+ AND (? IS NULL OR t.id=?) AND (?='' OR t.state=? OR (?='late' AND t.state!='done' AND ${deadline}<?) OR (?='soon' AND t.state!='done' AND ${deadline} BETWEEN ? AND ?)) AND (?='' OR instr(lower(t.subject||' '||a.email||' #'||t.id),lower(?))>0)
  ORDER BY CASE WHEN ?='soon' THEN ${deadline} END, t.updated DESC,t.id DESC LIMIT 21 OFFSET ?`,
     uid,
     team,
+    input.ticketId ?? null,
+    input.ticketId ?? null,
     state,
     state,
     state,

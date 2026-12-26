@@ -431,3 +431,20 @@ details button {
 @media (min-width: 761px) and (max-width: 1000px) {
   .stats { grid-template-columns: repeat(3, minmax(0,1fr)); }
 }
+.inboxButton b, .inbox button[aria-pressed="true"] {
+  background: #4b40c6;
+  color: white;
+}
+.inboxButton b { padding: 2px 8px; border-radius: 20px; }
+.inbox .line { margin-bottom: 16px; }
+.notice {
+  display: flex; align-items: center; flex-wrap: wrap;
+  gap: 8px; padding: 12px; border-top: 1px solid #dfe4f2;
+}
+.notice.fresh { background: #f4f4ff; border-left: 3px solid #5146df; }
+.notice .noticeLink {
+  flex: 1 1 300px; text-align: left; background: transparent;
+  border: 0; padding: 4px; overflow-wrap: anywhere;
+}
+.noticeLink:hover strong { text-decoration: underline; }
+.noticeLink small { margin-top: 4px; }

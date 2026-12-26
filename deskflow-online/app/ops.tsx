@@ -206,7 +206,13 @@ export function Operations({ team }: { team: string }) {
           <p>{data.lastProbe ? "Lần kiểm tra hàng đợi gần nhất: " + date(data.lastProbe) : "Chưa ghi nhận lượt kiểm tra tự động."}</p>
           {data.lastProbe && Date.now() - data.lastProbe > 90 * 60000 &&
             <p className="high">Hơn 90 phút chưa có lượt kiểm tra. Hãy kiểm tra GitHub Actions.</p>}
+          <p><a href="https://github.com/EnderKiss/engineering-lab/actions/workflows/deskflow-scan.yml?query=event%3Aschedule"
+            target="_blank" rel="noreferrer">Xem các lượt chạy tự động trên GitHub ↗</a></p>
           <h2>Thông báo email</h2>
+          {data.automatic ? <button disabled={busy}
+            onClick={() => run(() => api("testMail", {team}), "Resend đã tiếp nhận. Kiểm tra hộp thư của tài khoản đăng nhập.")}>
+            Gửi thử tới email của tôi
+          </button> : <p>Thiếu RESEND_API_KEY hoặc DESKFLOW_FROM trong cài đặt Sites.</p>}
           <small>Khi bật Resend, mỗi lượt kiểm tra tự động nhắc tối đa 5 phiếu còn từ 0 đến 60 phút. Người phụ trách nhận email, hoặc quản trị viên nếu chưa có người phụ trách.</small>
           <p>
             {data.automatic

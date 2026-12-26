@@ -508,3 +508,68 @@ test("SLA email retries with a stable key, routes to staff and skips duplicates"
   await call.remind();
   assert.deepEqual(sent.at(-1).to,["b@example.test"]);
 });
+test("inbox scopes per-user reads, ticket access, SLA transitions and quarantine",async(t)=>{
+  let now=Date.parse("2027-03-01T08:00:00+07:00");
+  t.mock.method(Date,"now",()=>now);
+  const objects=new Map();
+  const BUCKET={
+    get: k=>objects.has(k) ? {json:async()=>JSON.parse(objects.get(k)),text:async()=>objects.get(k)} : null,
+    put: (k,v)=>objects.set(k,v), head:k=>objects.has(k),
+    delete:k=>objects.delete(k),
+  };
+  const call=fixture(t,{BUCKET});
+  const {id:team}=await call("a","createTeam",{name:"IT"});
+  await call("b","join",{team});
+  await assert.rejects(call("b","inbox",{team}),{status:403});
+  await call("a","role",{team,uid:"b",role:"requester"});
+  await call("a","new",{team,...sample});
+  const other=(await call("a","queue",{team})).tickets[0].id;
+  assert.equal((await call("b","queue",{team,ticketId:other})).tickets.length,0);
+  await call("b","new",{team,...sample});
+  const {id,due}=(await call("b","queue",{team})).tickets[0];
+  const feed=(who,mark)=>call(who,"inbox",{team,mark}).then(r=>r.items);
+  const first=await feed("b");
+  assert.equal(first.length,1);
+  assert.equal(first[0].id,id);
+  assert.equal(first[0].read,false);
+  assert.ok((await feed("b",[first[0].key]))[0].read);
+  assert.ok((await feed("b"))[0].read);
+  assert.ok((await feed("a")).every(row=>!row.read));
+  await assert.rejects(feed("b","all"),{status:400});
+  now=due-1000;
+  assert.ok((await feed("b")).some(row=>row.event==="Sắp đến hạn SLA"));
+  now=due+1;
+  assert.ok((await feed("b")).some(row=>row.event==="Quá hạn SLA"));
+  await call("b","attach",{team,id,name:"a.txt",data:btoa("hello")});
+  const file=await call.scan({});
+  await call.scan({key:file.key,verdict:"infected"});
+  assert.ok((await feed("b")).some(row=>row.event==="Cách ly tệp nguy hiểm"));
+  await call("a","update",{team,id,state:"done",note:"closed",version:1});
+  const visible=await feed("b");
+  assert.ok(!visible.some(row=>row.event.includes("SLA")));
+  assert.ok((await feed("b",visible.map(x=>x.key))).every(x=>x.read));
+  await call("a","role",{team,uid:"b",role:"blocked"});
+  await assert.rejects(feed("b"),{status:403});
+});
+
+test("Resend test is admin-only, fixed to signed-in address, and reports provider errors",async(t)=>{
+  const config={};
+  const call=fixture(t,config);
+  const {id:team}=await call("a","createTeam",{name:"IT"});
+  await call("b","join",{team});
+  await call("a","role",{team,uid:"b",role:"agent"});
+  await assert.rejects(call("b","testMail",{team}),{status:403});
+  await assert.rejects(call("a","testMail",{team}),{status:503});
+  Object.assign(config,{RESEND_API_KEY:"mock",DESKFLOW_FROM:"it@example.test"});
+  let ok=false;
+  const results=[];
+  t.mock.method(globalThis,"fetch",async(url,opts)=>{
+    results.push(opts);
+    return {ok};
+  });
+  await assert.rejects(call("a","testMail",{team}),{status:502});
+  ok=true;
+  assert.ok((await call("a","testMail",{team,to:"someone@example.test"})).sent);
+  assert.deepEqual(JSON.parse(results[1].body).to,["a@example.test"]);
+  assert.equal(results[0].headers["Idempotency-Key"],results[1].headers["Idempotency-Key"]);
+});
