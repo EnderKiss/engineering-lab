@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="vi">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Chia Tiền · Tính chi phí nhóm</title
+  ><link rel="stylesheet" href="../tools.css" />
+  <nav><b>Chia Tiền</b><a href="../">Tất cả ứng dụng ↗</a></nav>
+  <main>
+    <header class="line">
+      <div>
+        <h1>Ai chuyển cho ai?</h1>
+        <p>
+          Ghi từng khoản đã trả, chọn người cùng chia và nhận bảng quyết toán.
+        </p>
+      </div>
+      <button id="reset" hidden>Nhóm mới</button>
+    </header>
+    <section id="setup">
+      <h2>Tạo nhóm</h2>
+      <form id="start">
+        <label
+          >Tên thành viên, cách nhau bằng dấu phẩy<input
+            required
+            maxlength="500"
+            placeholder="Ví dụ: An, Bình, Chi"
+            id="names"
+        /></label>
+        <div class="line">
+          <button class="primary">Bắt đầu</button
+          ><button id="sample" type="button">Xem nhóm mẫu</button>
+        </div>
+        <p role="alert"></p>
+      </form>
+    </section>
+    <div id="workspace" hidden>
+      <div class="grid">
+        <div>
+          <section>
+            <h2 id="heading">Thêm khoản chi</h2>
+            <form id="expense">
+              <label
+                >Nội dung<input
+                  required
+                  maxlength="80"
+                  id="title"
+                  placeholder="Ví dụ: Ăn tối"
+              /></label>
+              <label
+                >Số tiền (đồng)<input
+                  id="amount"
+                  inputmode="numeric"
+                  required
+                  placeholder="250.000"
+                  maxlength="15"
+              /></label>
+              <label>Người đã trả<select id="payer"></select></label>
+              <fieldset>
+                <legend>Chia đều cho</legend>
+                <div class="chips" id="members"></div>
+              </fieldset>
+              <div class="line">
+                <button class="primary" id="save">Thêm khoản chi</button
+                ><button type="button" id="cancel" hidden>Hủy sửa</button>
+              </div>
+              <p role="alert"></p>
+            </form>
+          </section>
+        </div>
+        <div>
+          <aside>
+            <small>Tổng chi của nhóm</small><strong id="total"></strong>
+            <hr />
+            <h2>Cần chuyển khoản</h2>
+            <div id="payments" aria-live="polite"></div>
+          </aside>
+          <section>
+            <h2>Số dư từng người</h2>
+            <div id="balances"></div>
+            <button id="share" class="primary full">Sao chép quyết toán</button>
+            <p id="notice" role="status"></p>
+            <textarea
+              id="fallback"
+              aria-label="Nội dung quyết toán"
+              rows="8"
+              readonly
+              hidden
+            ></textarea>
+          </section>
+        </div>
+      </div>
+      <section>
+        <h2 id="history"></h2>
+        <div id="items"></div>
+      </section>
+    </div>
+    <footer id="storage">
+      Một nhóm được lưu trong trình duyệt này. Khi chia lẻ, phần dư được phân
+      lần lượt cho từng người theo thứ tự trong nhóm, mỗi người thêm 1 đồng.
+    </footer>
+    <dialog>
+      <h2>Tạo nhóm mới?</h2>
+      <p>
+        Nhóm hiện tại và các khoản chi sẽ bị xóa trên thiết bị này. Hãy sao chép
+        quyết toán trước nếu cần lưu lại.
+      </p>
+      <form method="dialog" class="line">
+        <button>Quay lại</button
+        ><button value="reset" class="primary">Xóa và tạo mới</button>
+      </form>
+    </dialog>
+  </main>
+  <script type="module" src="app.js"></script>
+</html>
