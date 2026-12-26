@@ -2,7 +2,7 @@ name: Deskflow attachment checks
 on:
   workflow_dispatch:
   schedule:
-    - cron: "13,43 * * * *"
+    - cron: "7,37 * * * *"
 permissions:
   id-token: write
 concurrency: deskflow-scan
@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - name: Verify service access
+      - name: Verify service access and poll queue
         id: check
         shell: python
         run: |
@@ -23,7 +23,14 @@ jobs:
               token=json.load(urllib.request.urlopen(oidc,timeout=15))['value']
               req=urllib.request.Request(endpoint,data=json.dumps(payload).encode(),headers={'Content-Type':'application/json','X-Deskflow-Identity':token})
               return json.load(urllib.request.urlopen(req,timeout=35))
-          pending = not exchange({'probe':True})['empty']
+          import time
+          for attempt in range(3):
+              try:
+                  pending = not exchange({'probe':True})['empty']
+                  break
+              except (OSError, ValueError):
+                  if attempt == 2: raise RuntimeError('Deskflow probe failed') from None
+                  time.sleep(5 * (attempt+1))
           with open(os.environ['GITHUB_OUTPUT'],'a') as output:
               print('run='+str(pending or os.environ['GITHUB_EVENT_NAME']=='workflow_dispatch').lower(),file=output)
       - name: Prepare ClamAV
@@ -64,3 +71,4 @@ jobs:
               result=scan(base64.b64decode(entry['data'],validate=True))
               if not exchange({'key':entry['key'],'verdict':result})['accepted']: raise RuntimeError('Result rejected')
           print('Queue checked')
+
