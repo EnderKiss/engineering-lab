@@ -43,10 +43,15 @@ export function valid(c: Calendar) {
       ),
   );
 }
-export function dueAt(time: number, hours: number, c = standard) {
+export function dueAt(
+  time: number,
+  hours: number,
+  c = standard,
+  automatic: string[] = [],
+) {
   if (!valid(c) || !Number.isInteger(hours) || hours < 1 || hours > 8760)
     throw Error("Invalid SLA");
-  const holidays = new Set(dates(c.holidays)),
+  const holidays = new Set([...dates(c.holidays), ...automatic]),
     extra = new Set(dates(c.extra));
   const [a, b, d, e] = fields.map((k) => minutes(c[k]) * 60000);
   let left = hours * hour;

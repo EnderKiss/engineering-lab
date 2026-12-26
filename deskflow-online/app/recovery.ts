@@ -7,7 +7,7 @@ type Snapshot = {
   policy: Row;
   members: Row[];
   events: Row[];
-  files: (Row & { key: string; data: string; ticket: number })[];
+  files: (Row & { key: string; data?: string; ticket: number })[];
   tickets: Row[];
   name?: string;
 };
@@ -41,16 +41,22 @@ export async function snapshot(
     ),
   );
   const { name, high, normal, low, calendar } = settings.results[0];
-  if (fs.results.reduce((n, f) => n + Number(f.size), 0) > 12 * 1024 * 1024)
-    throw new DeskError(413, "Tổng tệp vượt giới hạn sao lưu 12 MiB.");
+  if (fs.results.reduce((n, f) => n + Number(f.size), 0) > 64 * 1024 * 1024)
+    throw new DeskError(413, "Tổng tệp vượt giới hạn sao lưu 64 MiB.");
   const files = [];
   for (const file of fs.results) {
+    const archive = "archive/" + file.key;
+    if (bucket.head && (await bucket.head(archive))) {
+      files.push(file);
+      continue;
+    }
     const obj = await bucket.get(String(file.key));
     if (!obj) throw new DeskError(409, "Thiếu tệp gốc. Dừng sao lưu.");
-    files.push({ ...file, data: await obj.text() });
+    await bucket.put(archive, await obj.text());
+    files.push(file);
   }
   const copy = {
-    format: 2,
+    format: 3,
     team,
     at,
     name,
@@ -111,7 +117,7 @@ export async function recover(
   snap: Snapshot,
 ) {
   if (
-    ![1, 2].includes(snap.format) ||
+    ![1, 2, 3].includes(snap.format) ||
     snap.team !== team ||
     !snap.members.some((m) => m.uid === uid && m.role === "admin")
   )
@@ -145,7 +151,7 @@ export async function recover(
   for (const f of snap.files) {
     const { data, ...row } = f;
     const key = "files/" + team + "/" + crypto.randomUUID();
-    await bucket.put(key, data);
+    await bucket.put(key, await readPayload(bucket, f));
     files.push({ ...row, key, scan: "pending" });
   }
   // Each JSON parameter stays below D1's per-value limit. No input supplies SQL identifiers.
@@ -216,3 +222,76 @@ export async function recover(
   }
 }
 export type { Snapshot };
+export async function readPayload(
+  bucket: R2Bucket,
+  file: Snapshot["files"][number],
+) {
+  if (file.data) return file.data;
+  const blob = await bucket.get("archive/" + file.key);
+  if (!blob)
+    throw new DeskError(
+      409,
+      "Thiếu nội dung tệp. Không thay thế dữ liệu hiện có.",
+    );
+  const encoded = await blob.text();
+  if (file.key.startsWith("stage/")) {
+    const bytes = atob(encoded);
+    const ext = String(file.name).toLowerCase().split(".").pop();
+    if (
+      bytes.length !== file.size ||
+      !(ext === "pdf"
+        ? bytes.startsWith("%PDF-")
+        : ext === "png"
+          ? bytes.startsWith("\x89PNG\r\n\x1a\n")
+          : ext === "txt"
+            ? !bytes.includes("\0")
+            : bytes.startsWith("\xff\xd8\xff"))
+    )
+      throw new DeskError(
+        400,
+        "Kích thước hoặc định dạng tệp trong bản sao không khớp.",
+      );
+  }
+  return encoded;
+}
+export function exportJson(
+  bucket: R2Bucket,
+  snap: Snapshot,
+  clean: Set<unknown>,
+) {
+  // Backpressure keeps at most one encoded attachment in the response buffer.
+  const encoder = new TextEncoder();
+  const { files, ...head } = snap;
+  let index = -1;
+  return new Response(
+    new ReadableStream<Uint8Array>({
+      async pull(out) {
+        if (index === -1) {
+          out.enqueue(
+            encoder.encode(JSON.stringify(head).slice(0, -1) + ',"files":['),
+          );
+          index++;
+          return;
+        }
+        if (index === files.length) {
+          out.enqueue(encoder.encode("]}"));
+          out.close();
+          return;
+        }
+        const f = files[index];
+        const data = clean.has(f.key) ? await readPayload(bucket, f) : "";
+        out.enqueue(
+          encoder.encode((index ? "," : "") + JSON.stringify({ ...f, data })),
+        );
+        index++;
+      },
+    }),
+    {
+      headers: {
+        "Content-Type": "application/json",
+        "Content-Disposition": 'attachment; filename="deskflow.json"',
+        "Cache-Control": "no-store",
+      },
+    },
+  );
+}

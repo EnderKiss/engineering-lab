@@ -37,9 +37,9 @@ Open [the gallery](http://127.0.0.1:3000/), [legacy Deskflow](http://127.0.0.1:3
 
 [Open Deskflow](https://deskflow-enderkiss.stellarpear256.chatgpt.site) · [Source and setup](deskflow-online/) · [Access rules](deskflow-online/app/service.ts) · [Role tests](deskflow-online/tests/desk.test.mjs)
 
-Sign in with ChatGPT and create a private team or request access with a group code. Administrators approve accounts and manage access. IT agents handle the team queue. Requesters only see their own tickets. The React interface uses a TypeScript Worker, D1 storage, server-side filtering, pagination and version checks. The hosted application uses an independent database. [Deskflow v3](deskflow-online/#operations) supports configurable Vietnam business hours, holidays, automatic backups on changes, group recovery and quarantined attachments with manual ClamAV scanning. Email drafts work without a sending provider. Automatic email requires Resend configuration.
+Sign in with ChatGPT and create a private team or request access with a group code. Administrators approve accounts and manage access. IT agents handle the team queue. Requesters only see their own tickets. The React interface uses a TypeScript Worker, D1 storage, server-side filtering, pagination and version checks. The hosted application uses an independent database. [Deskflow v4](deskflow-online/#deskflow-v4) adds a performance dashboard, holiday calendar synchronization, 64 MiB backups and validated JSON recovery. Restored attachments remain quarantined until a manual ClamAV scan passes. Email drafts work without a sending provider. Automatic email requires Resend configuration.
 
-![Deskflow sign-in](docs/deskflow-online.png)
+![Deskflow performance dashboard with local sample data](docs/deskflow-dashboard.png)
 
 ### Legacy local prototype
 

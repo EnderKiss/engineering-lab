@@ -1,3 +1,7 @@
+import { validateImport, stage } from "./portable.ts";
+import { readPayload, exportJson } from "./recovery.ts";
+import { holidays } from "./feed.ts";
+import { performanceReport, windowStart } from "./performance.ts";
 import { DeskError, snapshot, recover, type Snapshot } from "./recovery.ts";
 import { dueAt, standard, valid } from "./calendar.ts";
 export { DeskError };
@@ -23,6 +27,7 @@ export async function execute(
       "attach",
       "restore",
       "recover",
+      "import",
     ].includes(String(input.action))
   ) {
     const team =
@@ -134,10 +139,50 @@ async function perform(
   const bucket = config.BUCKET;
   const deadline =
     "coalesce(t.due,t.created+3600000*(case t.priority when 'high' then 4 when 'normal' then 24 else 72 end))";
+  if (action === "performance") {
+    if (role === "requester") deny();
+    const days = Number(input.days);
+    if (![7, 30, 90].includes(days)) invalid();
+    const rows = await list(
+      `SELECT t.created,t.updated,${deadline} due,t.state,t.priority,m.email agent FROM tickets t LEFT JOIN members m ON m.team=t.team AND m.uid=t.agent WHERE t.team=? AND (t.created>=? OR t.updated>=? OR t.state!='done')`,
+      team,
+      windowStart(now, days),
+      windowStart(now, days),
+    );
+    return performanceReport(
+      rows as Parameters<typeof performanceReport>[0],
+      now,
+      days,
+    );
+  }
+  if (action === "stage" || action === "import") {
+    if (role !== "admin") deny();
+    if (!bucket) throw new DeskError(503, "Không có kho lưu trữ.");
+    if (action === "stage") return stage(bucket, team, input);
+    if (input.confirm !== team) invalid();
+    const snap = validateImport(input.snapshot, team, uid);
+    const known = await list(
+      "SELECT uid,email FROM members WHERE team=?",
+      team,
+    );
+    for (const m of snap.members)
+      if (!known.some((row) => row.uid === m.uid && row.email === m.email))
+        throw new DeskError(
+          409,
+          "Bản sao chứa tài khoản chưa được xác minh. Hãy yêu cầu người đó tham gia lại.",
+        );
+    await recover(db, bucket, team, uid, email, snap);
+    for (const f of snap.files)
+      try {
+        await bucket.delete("archive/" + f.key);
+      } catch {}
+    return { ok: true };
+  }
   if (action === "admin") {
     if (role !== "admin") deny();
     return {
       policy,
+      feed: await holidays(config.DB ? bucket : undefined),
       calendar,
       automatic: !!(config.RESEND_API_KEY && config.DESKFLOW_FROM),
       events: await list(
@@ -301,16 +346,9 @@ async function perform(
           )
         ).map((f) => f.key),
       );
-      for (const f of snap.files) if (!clean.has(f.key)) f.data = "";
 
       await log("Tải bản sao lưu").run();
-      return new Response(JSON.stringify(snap), {
-        headers: {
-          "Content-Type": "application/json",
-          "Content-Disposition": 'attachment; filename="deskflow.json"',
-          "Cache-Control": "no-store",
-        },
-      });
+      return exportJson(bucket, snap, clean);
     }
     const id = Number(input.id),
       old = snap.tickets.find((t) => t.id === id);
@@ -331,7 +369,7 @@ async function perform(
     )
       throw new DeskError(409, "Phiếu đã thay đổi. Hãy tải lại.");
     for (const file of snap.files.filter((f) => f.ticket === id)) {
-      await bucket.put(file.key, file.data);
+      await bucket.put(file.key, await readPayload(bucket, file));
       await stmt(
         "UPDATE files SET scan='pending' WHERE team=? AND key=?",
         team,
@@ -392,7 +430,12 @@ async function perform(
         priority,
         now,
         now,
-        dueAt(now, policy[priority], calendar),
+        dueAt(
+          now,
+          policy[priority],
+          calendar,
+          (await holidays(config.DB ? bucket : undefined)).dates,
+        ),
         mutation,
         team,
         uid,

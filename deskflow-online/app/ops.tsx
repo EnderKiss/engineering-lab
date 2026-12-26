@@ -11,6 +11,7 @@ type EventRow = {
 };
 type Snapshot = { kind: string; key: string; at: number; total: number };
 type Settings = {
+  feed: { dates: string[]; updated: string };
   events: EventRow[];
   automatic: boolean;
   backups: Snapshot[];
@@ -165,9 +166,23 @@ export function Operations({ team }: { team: string }) {
               ))}
             </div>
             <small>
-              Tự loại 01/01, 30/04, 01/05, 02/09, 24/11. Đã điền ngày nghỉ bổ
-              sung cho 2026–2027. Kiểm tra và cập nhật hàng năm.
+              Tự đồng bộ lịch Việt Nam · bản {data.feed.updated}. Ngày làm bù
+              được ưu tiên.
             </small>
+            <details>
+              <summary>Xem lịch tự động</summary>
+              {[...new Set(data.feed.dates.map((d) => d.slice(0, 4)))].map(
+                (y) => (
+                  <p key={y}>
+                    <b>{y}</b> ·{" "}
+                    {data.feed.dates
+                      .filter((d) => d.startsWith(y))
+                      .map((d) => d.slice(5).split("-").reverse().join("/"))
+                      .join(", ")}
+                  </p>
+                ),
+              )}
+            </details>
             <label>
               Ngày nghỉ bổ sung (YYYY-MM-DD)
               <textarea
@@ -195,7 +210,7 @@ export function Operations({ team }: { team: string }) {
           <h2>Sao lưu nhóm</h2>
           <p>
             Tự sao lưu sau mỗi thay đổi nghiệp vụ, giữ phiên bản tự động cuối
-            ngày theo giờ Việt Nam. Giới hạn tổng tệp 12 MiB. JSON tải về bỏ nội
+            ngày theo giờ Việt Nam. Giới hạn tổng tệp 64 MiB. JSON tải về bỏ nội
             dung tệp chưa quét đạt. Bản JSON có dữ liệu riêng tư, hãy lưu ở nơi
             an toàn.
           </p>
@@ -213,6 +228,7 @@ export function Operations({ team }: { team: string }) {
             lịch làm việc. Hệ thống sao lưu trước khi thay thế. Tệp khôi phục
             phải quét lại. Hiển thị 25 bản gần nhất.
           </p>
+          <ImportFile team={team} />
           {data.backups.map((b) => (
             <div className="item" key={b.key}>
               <p>
@@ -394,6 +410,99 @@ export function TicketTools({
         </details>
       )}
       {data && <History rows={data.events} />}
+    </div>
+  );
+}
+function ImportFile({ team }: { team: string }) {
+  const [info, show] = useState(""),
+    [busy, lock] = useState(false);
+  async function upload(file: File) {
+    lock(true);
+    show("Đang kiểm tra…");
+    try {
+      if (file.size > 96 * 1024 * 1024) throw Error("Tệp JSON vượt 96 MiB.");
+      const snapshot = JSON.parse(await file.text());
+      if (
+        !snapshot ||
+        snapshot.team !== team ||
+        ![1, 2, 3].includes(snapshot.format) ||
+        !["events", "tickets", "members", "files"].every((k) =>
+          Array.isArray(snapshot[k]),
+        )
+      )
+        throw Error("JSON sai nhóm hoặc thiếu dữ liệu.");
+      if (snapshot.files.some((f: { data: string }) => !f.data))
+        throw Error(
+          "Tệp bị ẩn do chưa quét đạt. Hãy dùng bản sao trên máy chủ hoặc xuất lại sau khi quét.",
+        );
+      if (
+        snapshot.files.reduce(
+          (n: number, f: { size: number }) => n + f.size,
+          0,
+        ) > 67108864
+      )
+        throw Error("Tổng tệp vượt 64 MiB.");
+      if (
+        prompt(
+          "Thay thế toàn bộ nhóm bằng " +
+            snapshot.tickets.length +
+            " phiếu, " +
+            snapshot.members.length +
+            " thành viên và " +
+            snapshot.files.length +
+            " tệp ngày " +
+            date(snapshot.at) +
+            "? Quyền cũ sẽ được khôi phục. Chỉ dùng bản tin cậy. Nhập KHOI PHUC để tiếp tục.",
+        ) !== "KHOI PHUC"
+      ) {
+        show("Đã hủy.");
+        return;
+      }
+      for (const [i, f] of snapshot.files.entries()) {
+        show("Đang tải tệp " + (i + 1) + "/" + snapshot.files.length);
+        const result = await api<{ key: string }>("stage", {
+          team,
+          data: f.data,
+          size: f.size,
+        });
+        f.key = result.key;
+        delete f.data;
+      }
+      if (new Blob([JSON.stringify(snapshot)]).size > 2750000)
+        throw Error("Phần dữ liệu ngoài tệp vượt 2,75 MB.");
+      show("Đang tạo bản an toàn và khôi phục…");
+      await api("import", { team, confirm: team, snapshot });
+      location.reload();
+    } catch (e) {
+      show(
+        e instanceof SyntaxError
+          ? "JSON không đọc được."
+          : (e as Error).message,
+      );
+    } finally {
+      lock(false);
+    }
+  }
+  return (
+    <div className="importer">
+      <label>
+        Khôi phục từ JSON
+        <input
+          type="file"
+          accept=".json,application/json"
+          disabled={busy}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (file) upload(file);
+          }}
+        />
+      </label>
+      <small>
+        Chỉ dùng bản xuất đầy đủ của nhóm này. JSON tối đa 96 MiB, dữ liệu ngoài
+        tệp tối đa 2,75 MB.
+      </small>
+      <p role="status">{info}</p>
     </div>
   );
 }

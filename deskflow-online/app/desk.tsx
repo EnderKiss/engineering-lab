@@ -1,4 +1,5 @@
 "use client";
+import { Dashboard } from "./dashboard";
 import { api } from "./api-client";
 import { TicketTools, Operations, Due } from "./ops";
 import { useEffect, useState, useRef, FormEvent } from "react";
@@ -236,6 +237,9 @@ export default function Desk() {
                 </button>
               ) : (
                 <>
+                  {queue.role !== "requester" && (
+                    <button onClick={() => view("dashboard")}>Thống kê</button>
+                  )}{" "}
                   {queue.role === "admin" && (
                     <>
                       <button onClick={() => view("ops")}>SLA & sao lưu</button>
@@ -251,7 +255,9 @@ export default function Desk() {
               )}
             </div>
           </div>
-          {tab === "ops" && queue.role === "admin" ? (
+          {tab === "dashboard" && queue.role !== "requester" ? (
+            <Dashboard key={team} team={team} />
+          ) : tab === "ops" && queue.role === "admin" ? (
             <Operations key={team} team={team} />
           ) : tab === "members" && queue.role === "admin" ? (
             <section className="panel">

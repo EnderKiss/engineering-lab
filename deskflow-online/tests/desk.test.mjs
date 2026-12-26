@@ -286,3 +286,127 @@ test("Vietnam hours skip lunch, weekends, Tet and configurable closure days", ()
     vn("2027-03-06T09:00"),
   );
 });
+test("Dashboard scopes reports to staff and preserves denominators", async (t) => {
+  const call = fixture(t),
+    { id: team } = await call("a", "createTeam", { name: "IT" });
+  await call("b", "join", { team });
+  await call("a", "role", { team, uid: "b", role: "requester" });
+  await assert.rejects(call("b", "performance", { team, days: 7 }), {
+    status: 403,
+  });
+  await assert.rejects(call("a", "performance", { team, days: 31 }), {
+    status: 400,
+  });
+  assert.equal((await call("a", "performance", { team, days: 7 })).rate, null);
+  await call("b", "new", { team, ...sample });
+  const id = (await call("b", "queue", { team })).tickets[0].id;
+  await call("a", "update", {
+    team,
+    id,
+    version: 1,
+    note: "Fixed",
+    state: "done",
+  });
+  const report = await call("a", "performance", { team, days: 90 });
+  assert.equal(report.complete, 1);
+  assert.equal(report.open, 0);
+  assert.equal(report.rate, 100);
+  assert.equal(report.timeline.length, 15);
+  assert.equal(report.timeline.at(-1).completed, 1);
+  assert.equal(report.agents[0].label, "a@example.test");
+});
+test("JSON restore validates membership, restores staged files and forces quarantine", async (t) => {
+  const objects = new Map();
+  const BUCKET = {
+    head: (k) => objects.has(k),
+    put: (k, v) => objects.set(k, v),
+    delete: (k) => objects.delete(k),
+    get: (k) =>
+      objects.has(k)
+        ? {
+            text: async () => objects.get(k),
+            json: async () => JSON.parse(objects.get(k)),
+          }
+        : null,
+  };
+  const call = fixture(t, { BUCKET });
+  const { id: team } = await call("a", "createTeam", { name: "IT" });
+  await call("a", "new", { team, ...sample });
+  const id = (await call("a", "queue", { team })).tickets[0].id;
+  await call("a", "attach", { team, id, name: "x.txt", data: btoa("ABC") });
+  const entry = await call.scan({});
+  await call.scan({ key: entry.key, verdict: "clean" });
+  await call("a", "backup", { team });
+  const key = (await call("a", "admin", { team })).backups.find(
+    (b) => b.kind === "manual",
+  ).key;
+  const json = await (await call("a", "export", { team, key })).json();
+  const restore = (snapshot) =>
+    call("a", "import", { team, snapshot, confirm: team });
+  for (const bad of [
+    {},
+    { ...json, team: "different" },
+    { ...json, files: [], members: [] },
+    json,
+  ])
+    await assert.rejects(restore(bad), { status: 400 });
+  const f = json.files[0];
+  const staged = await call("a", "stage", { team, data: f.data, size: f.size });
+  f.key = staged.key;
+  delete f.data;
+  await call("a", "new", { team, ...sample });
+  await restore(json);
+  assert.equal((await call("a", "queue", { team })).tickets.length, 1);
+  assert.equal((await call.scan({})).data, btoa("ABC"));
+});
+test("64 MiB attachment budget, streamed export and rejected overflow", async (t) => {
+  const { snapshot, exportJson } = await import("../app/recovery.ts");
+  const data = btoa("a".repeat(2097152));
+  const files = Array.from({ length: 32 }, (_, i) => ({
+    key: "key" + i,
+    size: 2097152,
+  }));
+  const db = {
+    prepare: (q) => ({ bind: () => ({ q }) }),
+    batch: (qs) =>
+      qs.map(({ q }) => ({ results: q.includes("FROM files") ? files : [{}] })),
+  };
+  const bucket = {
+    head: () => true,
+    put: () => {},
+    get: () => ({ text: () => data }),
+  };
+  const snap = await snapshot(db, bucket, "team", "manual", "admin");
+  let count = 0;
+  for await (const chunk of exportJson(
+    bucket,
+    snap,
+    new Set(files.map((f) => f.key)),
+  ).body) {
+    assert.ok(chunk.length < 3000000);
+    count += chunk.length;
+  }
+  assert.ok(count > 64 * 1024 * 1024);
+  files.push({ key: "overflow", size: 1 });
+  await assert.rejects(snapshot(db, bucket, "team", "manual", "admin"), {
+    status: 413,
+  });
+});
+test("feed validation, network fallback and office override", async () => {
+  const { isFeed, holidays } = await import("../app/feed.ts");
+  const feed = await holidays();
+  assert.ok(isFeed(feed));
+  assert.ok(!isFeed({ ...feed, dates: ["2027-02-30"] }));
+  const offline = await holidays({
+    get: async () => {
+      throw Error("offline");
+    },
+  });
+  assert.deepEqual(offline, feed);
+  const date = Date.parse("2028-01-03T08:00:00+07:00");
+  assert.equal(dueAt(date, 1, standard, feed.dates), date + 25 * 3600000);
+  assert.equal(
+    dueAt(date, 1, { ...standard, extra: "2028-01-03" }, feed.dates),
+    date + 3600000,
+  );
+});
