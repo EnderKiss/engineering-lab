@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="vi">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Gọn Ảnh · Nén ảnh theo dung lượng</title
+  ><link rel="stylesheet" href="../tools.css" />
+  <body class="photo">
+    <nav><b>Gọn Ảnh</b><a href="../">Tất cả ứng dụng ↗</a></nav>
+    <main>
+      <header>
+        <h1>Nén ảnh theo dung lượng</h1>
+        <p>
+          Chọn giới hạn của trang nộp hồ sơ. Ảnh được xử lý trên thiết bị, không
+          tải lên máy chủ.
+        </p>
+      </header>
+      <div class="grid">
+        <section>
+          <h2>1. Chọn ảnh</h2>
+          <form id="settings">
+            <label class="drop"
+              ><span>＋</span><b id="selection">Chọn hoặc kéo ảnh vào đây</b
+              ><small>JPG, PNG, WebP · Tối đa 20 ảnh, 25 MB mỗi ảnh</small
+              ><input
+                id="files"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+            /></label>
+            <label
+              >Dung lượng tối đa mỗi ảnh (KB)<input
+                type="number"
+                id="limit"
+                min="10"
+                max="10000"
+                required
+                value="200"
+            /></label>
+            <div class="chips" id="presets">
+              <button type="button">100 KB</button
+              ><button type="button">200 KB</button
+              ><button type="button">500 KB</button
+              ><button type="button">1 MB</button>
+            </div>
+            <label
+              >Cạnh dài tối đa<select id="size">
+                <option value="2560">2.560 px · Ảnh lớn</option>
+                <option selected value="1600">1.600 px · Tài liệu</option>
+                <option value="1024">1.024 px · Chia sẻ</option>
+                <option value="600">600 px · Ảnh đại diện</option>
+              </select></label
+            >
+            <label
+              >Định dạng xuất<select id="type">
+                <option value="jpeg">JPG · Nền trắng</option>
+                <option value="webp">WebP · Hỗ trợ nền trong suốt</option>
+              </select></label
+            >
+            <button id="run" class="primary full">Nén ảnh</button>
+            <p role="alert"></p>
+          </form>
+        </section>
+        <div>
+          <aside>
+            <small>Dung lượng đầu ra</small
+            ><strong id="summary">Chưa có ảnh</strong>
+            <p id="detail">Ảnh gốc không bị thay đổi.</p>
+          </aside>
+          <section>
+            <div class="line">
+              <h2>2. Tải kết quả</h2>
+              <button id="zip" hidden>Tải tất cả (.zip)</button>
+            </div>
+            <progress hidden></progress>
+            <div id="results" aria-live="polite">
+              <p>
+                Ảnh sau khi nén sẽ xuất hiện ở đây. Bạn có thể xem trước và tải
+                từng ảnh hoặc cả bộ.
+              </p>
+            </div>
+          </section>
+        </div>
+      </div>
+      <footer>
+        1 KB = 1.000 byte. Ảnh động chỉ xuất một khung hình. Khi giới hạn quá
+        thấp, kích thước ảnh sẽ giảm. Hãy kiểm tra độ rõ trước khi nộp.
+      </footer>
+    </main>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
