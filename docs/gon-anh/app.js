@@ -7,7 +7,13 @@ let controller;
 let files = [],
   outputs = [],
   busy = false;
+let previews = [];
 function clear() {
+  previews.forEach(url => URL.revokeObjectURL(url));
+  previews = [];
+  $("#batch").hidden = !files.length;
+  $(".drop").classList.toggle("compact", !!files.length);
+  $("#selection").textContent = files.length ? "Chọn lại" : "＋ Chọn ảnh";
   for (const item of outputs) URL.revokeObjectURL(item.url);
   outputs = [];
   $("#results").replaceChildren();
@@ -25,13 +31,27 @@ function select(list) {
     return;
   }
   files = Array.from(list);
+  $("#files").value = "";
+  preview();
+}
+function preview() {
   clear();
-  $("#selection").textContent = files.length
-    ? files.length + " ảnh · Chọn lại"
-    : "Chọn hoặc kéo ảnh vào đây";
-  if (!files.length)
-    $("[role=alert]").textContent = "Mỗi lần chỉ chọn tối đa 20 ảnh.";
-  else $("#results").textContent = files.map((file) => file.name).join(" · ");
+  files.forEach((file,i) => {
+    const row = document.createElement("div");
+    row.className = "file";
+    row.innerHTML = '<img alt=""><div><b></b><small></small></div><button>Bỏ</button>';
+    row.querySelector("b").textContent = file.name;
+    row.querySelector("small").textContent = format(file.size);
+    if (file.size <= 25000000 && ["image/jpeg","image/png","image/webp"].includes(file.type)) {
+      const url = URL.createObjectURL(file);
+      previews.push(url);
+      row.querySelector("img").src = url;
+    }
+    const remove = row.querySelector("button");
+    remove.setAttribute("aria-label","Bỏ " + file.name);
+    remove.onclick = () => { files.splice(i,1); preview(); };
+    $("#results").append(row);
+  });
 }
 $("#files").onchange = (e) => select(e.target.files);
 const drop = $(".drop");
@@ -49,8 +69,13 @@ document.querySelectorAll("#presets button").forEach(
   (b, i) =>
     (b.onclick = () => {
       $("#limit").value = [100, 200, 500, 1000][i];
+      $("#limit").oninput();
     }),
 );
+$("#limit").oninput = () => document.querySelectorAll("#presets button").forEach((b,i) =>
+  b.setAttribute("aria-pressed", Number($("#limit").value) === [100,200,500,1000][i]));
+$("#limit").oninput();
+$("#ratio").onchange = () => { $("#crop").hidden = $("#ratio").value === "0"; };
 function lock(flag) {
   busy = flag;
   document
@@ -61,10 +86,12 @@ $("#settings").onsubmit = async (e) => {
   e.preventDefault();
   if (!files.length) {
     $("[role=alert]").textContent = "Hãy chọn ít nhất một ảnh.";
+    $("#files").focus();
     return;
   }
   clear();
   lock(true);
+  if (matchMedia("(max-width:830px)").matches) $("#batch").scrollIntoView({block:"start"});
   controller = new AbortController();
   const stop = $("#stop");
   stop.hidden = stop.disabled = false;
@@ -99,7 +126,7 @@ $("#settings").onsubmit = async (e) => {
         before += file.size;
         after += blob.size;
         row.innerHTML =
-          '<a target="_blank" rel="noopener"><img width="76" height="76" alt="Xem ảnh nén"></a><div><b></b><small></small><a class="button">Tải ảnh ↓</a></div>';
+          '<a target="_blank" rel="noopener"><img width="76" height="76" alt="Xem ảnh nén"></a><div><b></b><small></small><a class="button">Tải ảnh</a></div>';
         row.firstChild.href = url;
         row.querySelector("img").src = url;
         row.querySelector("b").textContent = file.name;
@@ -140,7 +167,7 @@ $("#settings").onsubmit = async (e) => {
       }
       progress.value = i + 1;
     }
-    $("#summary").textContent = format(after);
+    $("#summary").textContent = format(after) + (before > after ? " · Giảm " + Math.round(100*(1-after/before)) + "%" : "");
     $("#detail").textContent =
       (controller.signal.aborted ? "Đã dừng · " : "") + outputs.length +
       "/" +

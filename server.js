@@ -15,10 +15,12 @@ const files = [
   "chia-tien/split.js",
   "gon-anh/index.html",
   "gon-anh/app.js",
+  "gon-anh/studio.css",
   "gon-anh/compress.js",
   "gon-anh/zip.js",
   "routelab/index.html",
   "routelab/app.js",
+  "routelab/lab.css",
   "routelab/search.js",
   "routelab/plan.js",
 ];

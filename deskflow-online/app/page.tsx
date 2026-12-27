@@ -1,3 +1,4 @@
+import { Headphones, KeyRound, Wifi, Printer, PanelsTopLeft, ShieldCheck } from "lucide-react";
 import {
   getChatGPTUser,
   chatGPTSignInPath,
@@ -12,7 +13,7 @@ export default async function Page() {
       <header>
         <nav>
           <b>
-            <i>≋</i> Deskflow
+            <img width="34" height="34" alt="" src="/favicon.svg" /> Deskflow
           </b>
           {user ? (
             <div className="line">
@@ -22,7 +23,7 @@ export default async function Page() {
               </a>
             </div>
           ) : (
-            <small>Hỗ trợ IT</small>
+            <small><Headphones size={18}/> Trung tâm hỗ trợ IT</small>
           )}
         </nav>
       </header>
@@ -30,34 +31,25 @@ export default async function Page() {
         <Desk />
       ) : (
         <main className="welcome">
-          <div>
-            <span className="badge">DESKFLOW / IT</span>
-            <h1>Hỗ trợ IT cho cả nhóm</h1>
-            <p>
-              Gửi yêu cầu, theo dõi tiến độ và xem cách xử lý ở cùng một nơi.
-            </p>
-            <a className="primary" href={chatGPTSignInPath("/")} target="_top">
-              Đăng nhập bằng ChatGPT
-            </a>
-            <small>
-              Sau khi đăng nhập, tạo nhóm mới hoặc nhập mã do quản trị viên cung
-              cấp.
-            </small>
-          </div>
-          <div className="preview">
-            <strong>Hàng đợi hỗ trợ</strong>
+          <h1>Hỗ trợ IT cho <span>cả nhóm.</span></h1>
+          <p>Gửi yêu cầu, phân công kỹ thuật viên và theo dõi từng hạn xử lý.</p>
+          <a className="primary" href={chatGPTSignInPath("/")} target="_top">Đăng nhập bằng ChatGPT</a>
+          <small>Đăng nhập để tạo nhóm hoặc tham gia bằng mã mời.</small>
+          <section className="preview" aria-label="Hàng đợi minh họa">
+            <div className="sampleTitle"><PanelsTopLeft/> Hàng đợi hỗ trợ <small>Dữ liệu minh họa</small></div>
             {[
-              ["Khôi phục quyền truy cập", "Đang xử lý"],
-              ["Cài đặt máy in", "Mới"],
-              ["Kết nối mạng nội bộ", "Đã xong"],
-            ].map(([title, state], i) => (
-              <div key={title} className="line spread">
-                <span>{title}</span>
+              {title:"Khôi phục quyền truy cập", Icon:KeyRound, state:"Đang xử lý",person:"Minh Anh", due:"Còn 35 phút"},
+              {title:"Mất kết nối Wi-Fi tầng 3", Icon:Wifi, state:"Mới",person:"Chưa nhận",due:"Còn 2 giờ"},
+              {title:"Cài đặt máy in phòng họp", Icon:Printer, state:"Đã xong",person:"Đức Huy",due:"Đúng hạn"},
+            ].map(({title,Icon,state,person,due}, i) => (
+              <div key={title} className="sample">
+                <Icon/><b>{title}</b><small>{person}</small>
                 <em className={["working", "open", "done"][i]}>{state}</em>
+                <small>{due}</small>
               </div>
             ))}
-            <small>Dữ liệu minh họa</small>
-          </div>
+          </section>
+          <small><ShieldCheck size={17}/> Quyền xem phiếu phụ thuộc vào vai trò trong nhóm.</small>
         </main>
       )}
     </>

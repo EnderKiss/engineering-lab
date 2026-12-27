@@ -53,13 +53,14 @@ test("map links reject blocked, duplicate or missing locations",()=>{
   for(const raw of ["101.0.1","111.0.2.2","111.0.3","111.1","111.0.1."])
     assert.throws(()=>readMap(raw,3));
 });
-test("local server serves shared links and planner module",async t=>{
+test("local server serves shared links, modules and app stylesheets",async t=>{
   const app=server(null);
   await new Promise(resolve=>app.listen(0,"127.0.0.1",resolve));
   t.after(()=>app.close());
-  for(const path of ["routelab/?order=fixed","routelab/plan.js"]) {
+  for(const path of ["routelab/?order=fixed","routelab/plan.js","routelab/lab.css","gon-anh/studio.css"]) {
     const res=await fetch("http://127.0.0.1:"+app.address().port+"/"+path);
     assert.equal(res.status,200);
+    if(path.endsWith(".css")) assert.match(res.headers.get("content-type"), /^text\/css/);
     await res.text();
   }
 });

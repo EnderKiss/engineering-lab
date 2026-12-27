@@ -1,0 +1,72 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#f8f6f0;color:#282620;font:16px/1.5 "Segoe UI",sans-serif;accent-color:#cf401c}
+main,nav{width:min(1140px,92%);margin:auto}
+nav,nav b,header,header p,h2,.line,.file{display:flex;align-items:center;gap:10px}
+nav,header,.line{justify-content:space-between}
+nav{padding:20px 0;border-bottom:1px solid #ddd9ce}
+nav b{font-size:24px;letter-spacing:-1px}
+nav a{font-size:14px;color:inherit;text-underline-offset:5px}
+header{margin:32px 0 26px;align-items:baseline}
+h1{font:normal clamp(36px,4.6vw,62px)/1.12 Georgia,serif;margin:0;letter-spacing:-.05em}
+i{color:#be3b1e}
+small,header p,footer{font-size:14px;color:#666257;display:block;margin:0}
+header p{display:flex;gap:6px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 365px;gap:26px}
+.drop,#settings,dialog{border-radius:16px;padding:26px;background:#fffefa;border:1px solid #dedad1}
+.drop{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;cursor:pointer;min-height:100%;background:radial-gradient(#eae3d8 .85px,transparent 1px) center/14px 14px,#fffcf6;outline:1.5px dashed #bcb2a0;outline-offset:-12px}
+.drop:hover,.drag,.drop:focus-within{outline-color:#cd431e;background-color:#fff4e9}
+.drop strong{font-size:24px;letter-spacing:-.7px}
+.prints{width:min(340px,86%);filter:drop-shadow(1px 5px 5px #472a1525);margin-bottom:10px}
+#files{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.drop.compact{min-height:0;padding:24px}
+.compact :is(strong,.prints){display:none}
+.compact #selection{margin:0}
+button,input,select,#selection,.button{font:inherit;border:1px solid #d8d4c9;background:white;color:inherit;border-radius:8px;padding:9px 12px}
+button,#selection,.button,select{cursor:pointer}
+button,.button{font-size:14px;text-decoration:none;display:inline-block;font-weight:600}
+button:hover,.button:hover,.drop:hover #selection{filter:brightness(.93)}
+button:disabled{opacity:.5}
+#selection{margin-top:16px;background:#282620;color:white;padding:12px 26px}
+#settings{align-self:start;box-shadow:0 4px 10px #3e301507}
+h2{font-size:19px;letter-spacing:-.4px;border-bottom:1px solid #eeeae3;padding-bottom:16px;margin:0}
+#settings label{font-size:14px;font-weight:600;display:block;margin:16px 0 6px}
+input,select{width:100%;font-size:16px;font-weight:400;margin-top:6px}
+#limit{font-weight:bold;font-size:20px}
+#presets{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+#presets button{padding:7px 0}
+[aria-pressed=true]{color:#b33815;background:#fff0e7;border-color:#df6339}
+#run,#zip{background:#c93e1a;color:white;border:0}
+#run{width:100%;margin-top:18px;font-size:16px;padding:13px}
+footer{padding:22px 0 36px}
+.line{margin:18px 0;flex-wrap:wrap}
+.file{padding:14px 0;border-top:1px solid #d8d4c9;overflow-wrap:anywhere}
+.file img{width:76px;height:76px;object-fit:cover;border-radius:6px;display:block}
+.file div{flex:1}
+.file .button{margin:6px 6px 0 0;color:#b33815}
+[role=alert],.warn{color:#a22b11}
+progress{width:100%}
+dialog{width:fit-content;max-width:94%;overflow-wrap:anywhere}
+dialog::backdrop{background:#1c1714bd}
+#comparison{position:relative;max-width:76vw;margin:auto}
+#comparison img,#comparison:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#original{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#comparison:after{content:"";left:var(--split);width:2px;background:white}
+@media(max-width:830px){
+.grid{grid-template-columns:100%;gap:16px}
+header{display:block;margin:22px 0 16px}
+header p{margin-top:10px}
+.drop{min-height:0;padding:30px 20px}
+.prints{width:210px;margin:0}
+.drop strong{font-size:20px}
+#selection{margin-top:4px}
+#settings,dialog{padding:18px}
+nav{padding:12px 0}
+}
+.drop:focus-within{outline:3px solid #cf401c}
+section:has([role=alert]:not(:empty)) .drop{min-height:440px}
+section:has([role=alert]:not(:empty)) .compact{min-height:0}
+[role=alert]:not(:empty){margin-top:8px}
+#batch{scroll-margin-top:16px}
+@media(min-width:831px){#settings{position:sticky;top:12px}}
+@media(max-width:830px){section:has([role=alert]:not(:empty)) .drop{min-height:0}}

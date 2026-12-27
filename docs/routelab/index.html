@@ -1,131 +1,35 @@
 <!doctype html>
 <html lang="en">
-  <meta charset="utf-8" /><meta
-    name="viewport"
-    content="width=device-width,initial-scale=1"
-  /><title>RouteLab | Pathfinding playground</title
-  ><link rel="stylesheet" href="../style.css" />
-  <style>
-    body {
-      background: #101925;
-      color: #eff6ff;
-      --accent: #5de4bf;
-    }
-    header,
-    .panel,
-    article {
-      background: #172435;
-      border-color: #2b394e;
-    }
-    nav b,
-    .primary,
-    button[aria-pressed="true"] {
-      background: var(--accent);
-      color: #0e312e;
-    }
-    nav span,
-    p,
-    small,
-    article {
-      color: #a9bbd2;
-    }
-    button {
-      background: #213249;
-      border-color: #394961;
-      font-size: 14px;
-    }
-    canvas {
-      width: 100%;
-      display: block;
-      touch-action: none;
-      cursor: crosshair;
-      margin: 20px 0;
-      border-radius: 8px;
-    }
-    .stats {
-      grid-template-columns: 1fr 1fr;
-      margin: 18px 0;
-    }
-    article strong {
-      font-size: 20px;
-      color: white;
-    }
-    article.active {
-      border-color: var(--accent);
-    }
-    .panel {
-      padding: 16px;
-    }
-    .flex {
-      gap: 8px;
-    }
-    #legend {
-      font-size: 13px;
-      color: #c7d6e9;
-      gap: 18px;
-    }
-    @media (max-width: 650px) {
-      .panel {
-        padding: 8px;
-      }
-      article strong {
-        font-size: 15px;
-      }
-      button {
-        padding: 8px;
-      }
-      #legend {
-        gap: 8px;
-      }
-    }
-  </style>
-  <header>
-    <nav>
-      <b>↱</b><strong>RouteLab</strong><span>Algorithm playground</span>
-    </nav>
-  </header>
-  <main>
-    <div class="flex spread">
-      <div>
-        <h1>Pathfinding lab</h1>
-        <p>Add up to six stops. Compare A* and Dijkstra on the same delivery route.</p>
-      </div>
-      <button id="run" class="primary">▶ Run comparison</button>
-    </div>
-    <section class="stats" aria-live="polite">
-      <article>A* · Manhattan<strong></strong></article>
-      <article>Dijkstra<strong></strong></article>
-    </section>
-    <section class="panel">
-      <div class="flex spread">
-        <div class="flex" id="tools">
-          <button>Wall</button><button>Sand ×5</button><button>Erase</button
-          ><button>Start</button><button>Goal</button><button>＋ Stop</button>
-        </div>
-        <div class="flex">
-          <button id="share">Copy map link</button>
-          <button id="reset">Example</button><button id="clear">Clear</button>
-        </div>
-      </div>
-      <div class="flex spread" style="margin-top:16px">
-        <label><input id="optimize" type="checkbox" checked /> Optimize stop order</label>
-        <b role="status" id="itinerary"></b>
-      </div>
-      <canvas
-        width="1110"
-        height="450"
-        aria-label="Editable 37 by 15 grid. Use arrows and space to paint."
-        tabindex="0"
-      ></canvas>
-      <div class="flex spread">
-        <div class="flex" id="legend"></div>
-        <div class="flex">
-          <small>Show search</small><button id="astar">A*</button
-          ><button id="dijkstra">Dijkstra</button>
-        </div>
-      </div>
-    </section>
-    <p>Use Erase to remove a stop. Explored cells count visits along the selected legs, including revisits.</p>
-  </main>
-  <script type="module" src="./app.js"></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RouteLab | Pathfinding playground</title>
+<link rel="stylesheet" href="lab.css">
+<header><nav><h1><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><path d="M6 28V13H28V6" stroke="#d0fc52" stroke-width="4" fill="none"/><path fill="#d0fc52" d="M1 23h10v10H1zM23 1h10v10H23zM15 20h7v7h-7z"/></svg>RouteLab</h1><span>Pathfinding playground</span>
+<button id="share">Copy map link</button></nav></header>
+<main><section>
+<div class="bar"><h2>Map editor</h2><button id="undo" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11h12a5 5 0 0 1 0 10h-5M9 5l-6 6 6 6"/></svg>Undo</button>
+<button id="reset">Example</button><button id="clear">Clear</button></div>
+<div id="tools" role="group" aria-label="Drawing tools">
+<button><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h20v16H2zM2 12h20M12 4v8M7 12v8M17 12v8"/></svg>Wall</button>
+<button><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M2 18 11 5l11 13zM8 10l4 2 2-2"/></svg>Sand ×5</button>
+<button><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m3 14 11-11 7 7-10 10H9zM7 10l7 7M9 20h13"/></svg>Erase</button>
+<button><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 20V4l14 8z"/></svg>Start</button>
+<button><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 22V3h14l-4 5 4 5H5"/></svg>Goal</button>
+<button><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>Stop</button>
+</div>
+<div id="viewport"><canvas width="1110" height="450" tabindex="0" aria-label="Editable 37 by 15 grid. Use arrows and space to paint."></canvas></div>
+<label id="pan" hidden>Pan map <input type="range" min="0" max="100" value="0"></label>
+<div class="bar"><div id="legend"></div><button id="zoom" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M15 15l7 7M11 3a8 8 0 1 0 .01 0M7 11h8M11 7v8"/></svg>Zoom</button></div>
+<p>Drag to paint, or focus the grid and use arrow keys + Space. Add up to six stops. Use Erase to remove a stop.</p>
+</section>
+<aside><h2>Compare searches</h2>
+<label><input id="optimize" type="checkbox" checked> Optimize stop order</label>
+<button id="run"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 20V4l14 8z"/></svg>Run comparison</button>
+<div class="stats" aria-live="polite">
+<article><button id="astar">A*<small>Manhattan</small><strong></strong><span class="track"><i></i></span></button></article>
+<article><button id="dijkstra">Dijkstra<small>Uniform cost</small><strong></strong><span class="track"><i></i></span></button></article>
+</div>
+<h3>Route</h3><div id="itinerary" role="status"></div>
+<p>Choose a search above to show its path. Explored cells include repeat visits between stops.</p>
+</aside></main>
+<script type="module" src="app.js?v=3"></script>
 </html>

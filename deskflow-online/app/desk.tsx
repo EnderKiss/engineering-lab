@@ -1,4 +1,5 @@
 "use client";
+import { Bell, ChartColumn, Database, Users, Plus, Search, RotateCw, UserPlus, KeyRound } from "lucide-react";
 import { Dashboard } from "./dashboard";
 import { api } from "./api-client";
 import { TicketTools, Operations, Due } from "./ops";
@@ -190,7 +191,7 @@ export default function Desk() {
   const onboarding = (
     <div className="columns">
       <form className="panel" onSubmit={(e) => save("createTeam", values(e))}>
-        <h2>Tạo nhóm mới</h2>
+        <h2><UserPlus/> Tạo nhóm mới</h2>
         <p>
           Bạn sẽ quản trị nhóm và duyệt thành viên. Email đăng nhập được dùng để
           nhận diện bạn trong nhóm.
@@ -204,7 +205,7 @@ export default function Desk() {
         </button>
       </form>
       <form className="panel" onSubmit={(e) => save("join", values(e))}>
-        <h2>Tham gia nhóm</h2>
+        <h2><KeyRound/> Tham gia nhóm</h2>
         <p>
           Xin mã từ quản trị viên. Họ sẽ thấy email của bạn và xét duyệt yêu
           cầu.
@@ -296,21 +297,21 @@ export default function Desk() {
               ) : (
                 <>
                   <button className="inboxButton" onClick={() => view("inbox")}>
-                    Thông báo {unread.length > 0 && <b>{unread.length}</b>}
+                    <Bell/> Thông báo {unread.length > 0 && <b>{unread.length}</b>}
                   </button>
                   {queue.role !== "requester" && (
-                    <button onClick={() => view("dashboard")}>Thống kê</button>
+                    <button onClick={() => view("dashboard")}><ChartColumn/> Thống kê</button>
                   )}{" "}
                   {queue.role === "admin" && (
                     <>
-                      <button onClick={() => view("ops")}>SLA & sao lưu</button>
+                      <button onClick={() => view("ops")}><Database/> SLA & sao lưu</button>
                       <button onClick={() => view("members")}>
-                        Thành viên ({queue.members.length})
+                        <Users/> Thành viên ({queue.members.length})
                       </button>
                     </>
                   )}
                   <button className="primary" onClick={() => view("new")}>
-                    ＋ Tạo phiếu
+                    <Plus/> Tạo phiếu
                   </button>
                 </>
               )}
@@ -525,6 +526,7 @@ export default function Desk() {
                   ["late", "Quá hạn"],
                 ].map(([k, v]) => (
                   <button
+                    aria-pressed={state === k}
                     className={state === k ? "selected" : ""}
                     key={k}
                     onClick={() => {
@@ -560,7 +562,7 @@ export default function Desk() {
                     value={draft}
                     onChange={(e) => write(e.target.value)}
                   />
-                  <button>Tìm</button>
+                  <button><Search/> Tìm</button>
                   <button
                     type="button"
                     onClick={() => {
@@ -571,9 +573,12 @@ export default function Desk() {
                       reload((n) => n + 1);
                     }}
                   >
-                    Làm mới
+                    <RotateCw/> Làm mới
                   </button>
                 </form>
+                {!!queue.tickets.length && (
+                  <div className="row headings"><span>Yêu cầu</span><span>Phụ trách</span><span>Ưu tiên</span><span>Trạng thái</span></div>
+                )}
                 {!queue.tickets.length && (
                   <p className="empty">Không có phiếu trong danh sách này.</p>
                 )}
@@ -581,7 +586,7 @@ export default function Desk() {
                   <button className="row" key={t.id} onClick={() => select(t)}>
                     <div>
                       <b>
-                        #{t.id} · {t.subject}
+                        <code>#{t.id}</code> {t.subject}
                       </b>
                       <small>
                         {t.author} · {time(t.updated)}
