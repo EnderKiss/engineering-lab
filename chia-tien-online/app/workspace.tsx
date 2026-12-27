@@ -1,0 +1,295 @@
+"use client";
+import { useEffect,useRef,useState,type FormEvent } from "react";
+import { settle,csv,type Expense,type Payment } from "./split";
+type Entry={id:string; editable:boolean; at:number};
+type Group={id:string;title:string;version:number;updated:number};
+type Book=Group & {names:string[];me:number;owner:number;people:{joined:boolean;expires?:number}[];
+ expenses:(Expense & Entry)[];paid:(Payment & Entry)[]};
+type Data=Record<string,unknown>;
+type Import={names:string[];expenses:Expense[];paid?:Payment[]};
+type Save=(action:string,body:Data)=>Promise<boolean>;
+const money=(n:number)=>n.toLocaleString("vi-VN")+" đ";
+const inviteKey="chia.invite";
+function remember(){
+  const code=location.hash.slice(1);
+  if(/^[a-f0-9-]{36}\/[a-f0-9-]{36}$/.test(code)) {
+    sessionStorage.setItem(inviteKey,code);
+    history.replaceState(null,"",location.pathname);
+  }
+  return sessionStorage.getItem(inviteKey)||"";
+}
+export function RememberInvite(){
+  const [pending,set]=useState(false);
+  useEffect(()=>{ set(!!remember()); },[]);
+  return pending?<p className="tip">Bạn có lời mời. Đăng nhập để xác nhận tham gia nhóm.</p>:null;
+}
+async function api<T>(action:string,data:Data={}):Promise<T>{
+  const res=await fetch("/api/book",{method:"POST",headers:{"Content-Type":"application/json","X-Chia-Tien":"1"},
+    body:JSON.stringify({...data,action})});
+  if(res.status===401) location.reload();
+  const json=await res.json() as T & {error?:string};
+  if(!res.ok) throw Object.assign(Error(json.error||"Không thể cập nhật nhóm."),{status:res.status});
+  return json;
+}
+function form(e:FormEvent<HTMLFormElement>){
+  e.preventDefault();
+  return new FormData(e.currentTarget);
+}
+function download(text:string,name:string,type:string){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+}
+async function copy(text:string){
+  try {await navigator.clipboard.writeText(text);return true;}
+  catch {prompt("Sao chép nội dung",text);return false;}
+}
+
+export function Workspace(){
+  const [groups,setGroups]=useState<Group[]>([]);
+  const [book,setBook]=useState<Book|null>(null);
+  const [page,view]=useState("loading");
+  const [error,fail]=useState(""),[busy,lock]=useState(false);
+  const [code,setCode]=useState(""),[link,setLink]=useState("");
+  const [dirty,mark]=useState(false),[changed,notice]=useState(false);
+  const [last,checked]=useState("");
+  const [offline,setOffline]=useState(false);
+  const [imported,setImport]=useState<Import|null>(null);
+  const editing=useRef(false);
+  function draft(v:boolean){
+    if(v && !editing.current && !writing.current) serial.current++;
+    editing.current=v;mark(v);
+  }
+  const serial=useRef(0);
+  const current=useRef<Book|null>(null);
+  const writing=useRef(false);
+  function clearInvite(){sessionStorage.removeItem(inviteKey);setCode("");}
+  async function sync(target?:string,force=false){
+    const n=++serial.current;
+    try {
+      const {groups}=await api<{groups:Group[]}>("list");
+      if(n!==serial.current) return;
+      setGroups(groups);
+      const old=current.current;
+      const selected=groups.find(g=>g.id===(target||old?.id))||groups[0];
+      if(!selected){
+        setBook(null);current.current=null;setLink("");draft(false);notice(false);
+        view(p=>p==="join"?p:"create");
+      } else if(force || selected.id!==old?.id || selected.version!==old.version){
+        if(!force && editing.current && old?.id===selected.id) notice(true);
+        else {
+          const next=await api<Book>("read",{id:selected.id});
+          if(n!==serial.current)return;
+          current.current=next;setBook(next);draft(false);notice(false);
+          if(old?.id!==next.id || old?.version!==next.version) setLink("");
+          if(old && old.id!==next.id && !target) fail("Quyền truy cập nhóm trước đã thay đổi. Đã mở nhóm khác.");
+          if(force) view("book");
+          else view(p=>p==="loading"?"book":p);
+        }
+      }
+      setOffline(false);
+      checked(new Date().toLocaleTimeString("vi-VN"));
+    } catch(e) {
+      if(n!==serial.current)return;
+      setOffline(true);
+      if((e as {status?:number}).status===403){setBook(null);current.current=null;setLink("");}
+      fail((e as Error).message);
+    }
+  }
+  useEffect(()=>{
+    const pending=remember();
+    if(pending){setCode(pending);view("join");}
+    void sync();
+    return ()=>{serial.current++;};
+  },[]);
+  useEffect(()=>{
+    const refresh=()=>{if(!document.hidden && !writing.current) void sync();};
+    const timer=setInterval(refresh,15000);
+    window.addEventListener("online",refresh);
+    document.addEventListener("visibilitychange",refresh);
+    return ()=>{clearInterval(timer);window.removeEventListener("online",refresh);document.removeEventListener("visibilitychange",refresh);};
+  },[]);
+  const save:Save=async(action,data)=>{
+    if(writing.current)return false;
+    writing.current=true;lock(true);fail("");serial.current++;
+    try{
+      const result=await api<{id:string;code?:string}>(action,{id:book?.id,version:book?.version,...data});
+      if(action==="join")clearInvite();
+      if(action==="create")setImport(null);
+      draft(false);notice(false);
+      await sync(result.id,true);
+      if(action==="invite"||action==="add"||action==="revoke"||action==="rename"){
+        view("members");
+        setLink(result.code?location.origin+"/#"+result.code:"");
+      }
+      return true;
+    } catch(e) {
+      fail((e as Error).message);
+      if((e as {status?:number}).status===409)notice(true);
+      return false;
+    } finally {writing.current=false;lock(false);}
+  };
+  function navigate(next:string,id?:string){
+    if(dirty&&!confirm("Bỏ thay đổi chưa lưu?"))return;
+    draft(false);notice(false);fail("");setLink("");setImport(null);view(next);
+    if(id || changed)void sync(id,true);
+  }
+  return <main>
+    <div className="line spread heading">
+      <h1>Sổ nhóm</h1>
+      <div className="line">
+        <button disabled={busy} onClick={()=>navigate("join")}>Nhập lời mời</button>
+        <button className="primary" disabled={busy} onClick={()=>navigate("create")}>＋ Tạo nhóm</button>
+      </div>
+    </div>
+    {error && <div role="alert">{error} <button onClick={()=>{fail("");void sync();}}>Thử tải lại</button></div>}
+    {changed && <div role="alert">Sổ đã được cập nhật trên thiết bị khác. <button onClick={()=>navigate("book",book?.id)}>Bỏ bản nháp và tải bản mới</button></div>}
+    <fieldset disabled={busy}>
+      {book && <div className="line spread toolbar">
+        <select aria-label="Chọn nhóm" value={book.id} onChange={e=>navigate("book",e.target.value)}>
+          {groups.map(g=><option key={g.id} value={g.id}>{g.title}</option>)}
+        </select>
+        <div className="line">
+          <button aria-pressed={page==="book"} onClick={()=>navigate("book")}>Chi tiêu</button>
+          <button aria-pressed={page==="members"} onClick={()=>navigate("members")}>Thành viên ({book.names.length})</button>
+        </div>
+        <button className="quiet" onClick={()=>{fail("");void sync()}}>{busy?"Đang lưu…":offline?"Mất kết nối": "↻ Đồng bộ "+last}</button>
+      </div>}
+      {page==="loading"?<p>Đang tải sổ nhóm…</p>:page==="join"?
+        <section className="compact">
+          <h2>Tham gia nhóm</h2>
+          <p>Chỉ dùng lời mời được gửi riêng cho bạn. Khi xác nhận, tài khoản này sẽ gắn với tên người được mời.</p>
+          <form onSubmit={e=>{e.preventDefault();void save("join",{code:code.trim().split("#").pop()})}}>
+            <label>Liên kết hoặc mã mời<input required value={code} onChange={e=>setCode(e.target.value)}/></label>
+            <div className="line"><button className="primary">Xác nhận tham gia</button>
+            <button type="button" onClick={()=>{clearInvite();navigate(book?"book":"create")}}>Hủy</button></div>
+          </form>
+        </section>:page==="create"?
+        <section className="compact">
+          <h2>Tạo sổ chi tiêu</h2>
+          <p>Bạn có thể tạo riêng từng nhóm cho chuyến đi, gia đình hoặc đồng nghiệp.</p>
+          <form key={imported?"import":"new"} onSubmit={e=>{
+            const f=form(e);
+            const source:Import=imported||{expenses:[],names:[String(f.get("me")),...String(f.get("others")).split(",").map(v=>v.trim()).filter(Boolean)]};
+            void save("create",{title:f.get("title"),names:source.names,owner:Number(f.get("owner")),expenses:source.expenses,paid:source.paid});
+          }}>
+            <label>Tên nhóm<input name="title" required maxLength={60} placeholder="Ví dụ: Đà Lạt cuối tuần"/></label>
+            {imported?<><p>{imported.names.length} người · {imported.expenses.length} khoản chi · {imported.paid?.length||0} lần trả tiền</p>
+              <label>Bạn là ai trong nhóm?<select required name="owner" defaultValue=""><option value="" disabled>Chọn tên</option>
+                {imported.names.map((n,i)=><option value={i} key={i}>{n}</option>)}</select></label></>:
+              <><label>Tên của bạn<input required name="me" maxLength={40} placeholder="An"/></label>
+              <label>Người cùng chia, cách nhau bằng dấu phẩy<input name="others" maxLength={1200} placeholder="Bình, Chi, Dũng"/></label></>}
+            <button className="primary">{imported?"Nhập thành nhóm mới":"Tạo nhóm"}</button>
+          </form>
+          <details><summary>Nhập nhóm từ bản trên máy</summary>
+            <p>Chọn “Xuất nhóm JSON” ở <a target="_blank" rel="noreferrer" href="https://enderkiss.github.io/engineering-lab/chia-tien/">bản cũ</a>. Dữ liệu chỉ gửi lên khi bạn xác nhận tạo nhóm.</p>
+            <input type="file" aria-label="Chọn tệp JSON" accept=".json" onChange={async e=>{
+              const file=e.target.files?.[0]; if(!file)return;
+              setImport(null);fail("");
+              try{
+                if(file.size>800000)throw Error();
+                const data=JSON.parse(await file.text());
+                if(!Array.isArray(data.names)||!data.names.every((x:unknown)=>typeof x==="string")||data.names.length>30||
+                  !Array.isArray(data.expenses)||(data.paid!==undefined&&!Array.isArray(data.paid)))throw Error();
+                setImport(data);
+              }catch{fail("Tệp không hợp lệ hoặc lớn hơn 800 KB.");}
+            }}/>
+          </details>
+        </section>:book && page==="members"?<Members key={book.id} book={book} save={save} link={link}/>:
+          book?<Ledger key={book.id+"-"+book.version} book={book} save={save} mark={draft}/>:null}
+    </fieldset>
+    <footer>Đồng bộ mỗi 15 giây khi mở trang. Cần kết nối mạng để lưu. Ứng dụng chỉ ghi nhận, không thực hiện chuyển tiền.</footer>
+  </main>;
+}
+
+function Members({book:b,save,link}:{book:Book;save:Save;link:string}){
+  const admin=b.owner===b.me;
+  const [copied,set]=useState("");
+  return <div className="columns"><section>
+    <h2>Thành viên</h2>
+    {b.people.map((p,i)=><div className="row" key={i}>
+      <i>{b.names[i][0]}</i>
+      <span><b>{b.names[i]}{i===b.me?" · Bạn":""}</b>
+      <small>{i===b.owner?"Chủ nhóm":p.joined?"Đã tham gia":p.expires && p.expires>Date.now()?"Đang mời":"Chưa kết nối"}</small></span>
+      {admin && i!==b.owner && <div className="line">
+        {!p.joined && <button onClick={()=>save("invite",{person:i})}>{p.expires?"Mời lại":"Mời"}</button>}
+        {(p.joined||p.expires) && <button onClick={()=>{if(confirm("Thu hồi quyền của "+b.names[i]+"? Các khoản đã ghi sẽ giữ nguyên."))void save("revoke",{person:i})}}>Thu hồi</button>}
+      </div>}
+    </div>)}
+    {admin && <form onSubmit={async e=>{const el=e.currentTarget; const f=form(e);if(await save("add",{name:f.get("name")}))el.reset();}}>
+      <label>Thêm người cùng chia<input required name="name" maxLength={40}/></label><button>Thêm thành viên</button></form>}
+  </section>
+  <section><h2>{admin?"Mời vào nhóm":"Quyền của bạn"}</h2>
+    {admin?<><p>Chọn Mời bên cạnh tên và gửi liên kết riêng cho đúng người. Ai mở trước có thể nhận vị trí đó. Mỗi liên kết dùng một lần trong 48 giờ. Mời lại sẽ thay liên kết cũ.</p>
+      {link&&<div className="tip"><label>Liên kết vừa tạo<input readOnly value={link} onFocus={e=>e.target.select()}/></label>
+        <button className="primary" onClick={async()=>{if(await copy(link))set(link)}}>{copied===link?"Đã sao chép":"Sao chép lời mời"}</button></div>}
+      <form key={b.title} onSubmit={e=>{const f=form(e);void save("rename",{title:f.get("title")})}}>
+        <label>Tên nhóm<input name="title" required maxLength={60} defaultValue={b.title}/></label><button>Đổi tên</button></form></>:
+      <p>Bạn có thể xem sổ, ghi khoản chi, sửa hoặc xóa khoản mình tạo và ghi nhận tiền mình đã chuyển. Chủ nhóm quản lý thành viên.</p>}
+  </section></div>;
+}
+
+function Ledger({book:b,save,mark}:{book:Book;save:Save;mark:(v:boolean)=>void}){
+  const {names,expenses,paid}=b;
+  const {balances,total,transfers}=settle(names,expenses,paid);
+  const [edit,choose]=useState<(Expense&Entry)|null>(null);
+  const [copied,set]=useState(false);
+  const describe=(t:Payment)=>names[t.from]+" → "+names[t.to]+" · "+money(t.amount);
+  const report=[b.title+" · "+money(total),...expenses.map(e=>e.title+" · "+money(e.amount)+" · "+names[e.payer]+" trả cho "+e.members.map(i=>names[i]).join(", ")),
+    "Đã chuyển",...paid.map(describe),"Cần chuyển",...(transfers.length?transfers.map(describe):["Đã cân bằng"])].join("\n");
+  return <>
+    <div className="columns">
+      <div>
+        <div className="total"><small>Tổng chi · {expenses.length} khoản</small><strong>{money(total)}</strong>
+          <div className="line spread"><span>{names[b.me]} · Bạn</span>
+          <b>{balances[b.me]===0?"Đã cân bằng":(balances[b.me]>0?"Được nhận ":"Cần trả ")+money(Math.abs(balances[b.me]))}</b></div>
+        </div>
+        <section><h2>Cần chuyển</h2>
+          {!transfers.length && <p>{total?"Đã cân bằng.":"Chưa có khoản cần chuyển."}</p>}
+          {transfers.map(t=><div className="transfer" key={t.from+"-"+t.to}>
+            <b>{describe(t)}</b>
+            {(b.owner===b.me||t.from===b.me) && <form className="line" onChange={()=>mark(true)} onSubmit={e=>{
+              const f=form(e);void save("pay",{...t,amount:Number(f.get("amount"))});
+            }}>
+              <input aria-label="Số tiền đã trả" name="amount" type="number" min="1" required max={Math.min(99999999999,t.amount)} defaultValue={Math.min(99999999999,t.amount)}/>
+              <button>Ghi đã trả</button>
+            </form>}
+          </div>)}
+          <div className="line"><button onClick={async()=>set(await copy(report))}>{copied?"Đã sao chép":"Sao chép quyết toán"}</button>
+            <button onClick={()=>download(csv(names,expenses,paid),"quyet-toan.csv","text/csv")}>Tải CSV ↓</button></div>
+        </section>
+      </div>
+      <section id="entry"><h2>{edit?"Sửa khoản chi":"Thêm khoản chi"}</h2>
+        <form key={edit?.id||"new"} onChange={()=>mark(true)} onSubmit={e=>{
+          const f=form(e);
+          void save("expense",{entry:edit?.id,title:f.get("title"),amount:Number(f.get("amount")),payer:Number(f.get("payer")),members:f.getAll("member").map(Number)});
+        }}>
+          <label>Nội dung<input name="title" placeholder="Ví dụ: Ăn tối" maxLength={80} required defaultValue={edit?.title}/></label>
+          <label>Số tiền (đồng)<input name="amount" required type="number" inputMode="numeric" min="1" max="99999999999" placeholder="250000" defaultValue={edit?.amount}/></label>
+          <label>Người đã trả<select name="payer" defaultValue={edit?.payer??b.me}>{names.map((n,i)=><option key={i} value={i}>{n}</option>)}</select></label>
+          <b>Chia đều cho</b><div className="line chips">{names.map((n,i)=><label key={i}>
+            <input name="member" value={i} type="checkbox" defaultChecked={edit?edit.members.includes(i):true}/>{n}
+          </label>)}</div>
+          <div className="line"><button className="primary">{edit?"Lưu thay đổi":"＋ Thêm khoản chi"}</button>
+          {edit&&<button type="button" onClick={()=>{choose(null);mark(false)}}>Hủy</button>}</div>
+        </form>
+      </section>
+    </div>
+    <div className="columns">
+      <section><h2>Số dư từng người</h2>{balances.map((v,i)=><div className="row" key={i}>
+        <i>{names[i][0]}</i><span>{names[i]}</span><b className={v<0?"debt":""}>{v===0?"Đã đủ":(v>0?"Nhận ":"Trả ")+money(Math.abs(v))}</b>
+      </div>)}</section>
+      <section><h2>Lịch sử chi tiêu</h2>
+        {![...expenses,...paid].length && <p>Thêm khoản đầu tiên để bắt đầu chia tiền.</p>}
+        {expenses.slice().reverse().map(e=><div key={e.id} className="row">
+          <span><b>{e.title} · {money(e.amount)}</b><small>{names[e.payer]} trả cho {e.members.map(i=>names[i]).join(", ")}</small></span>
+          {e.editable&&<><button onClick={()=>{choose(e);mark(true);document.querySelector("#entry")?.scrollIntoView()}}>Sửa</button>
+          <button onClick={()=>{if(confirm("Xóa "+e.title+"?"))void save("remove",{kind:"expense",entry:e.id})}}>Xóa</button></>}
+        </div>)}
+        {!!paid.length&&<h3>Đã chuyển</h3>}
+        {paid.slice().reverse().map(p=><div key={p.id} className="row"><span>{describe(p)}</span>
+          {p.editable&&<button onClick={()=>{if(confirm("Hoàn tác khoản đã trả?"))void save("remove",{kind:"paid",entry:p.id})}}>Hoàn tác</button>}</div>)}
+      </section>
+    </div>
+  </>;
+}

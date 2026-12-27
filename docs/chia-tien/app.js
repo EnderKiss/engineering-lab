@@ -252,6 +252,14 @@ $("dialog").onclose = () => {
     $("dialog").returnValue = "";
   }
 };
+$("#exportGroup").onclick = () => {
+  const link = document.createElement("a");
+  const data = JSON.stringify({names, expenses, paid});
+  link.href = URL.createObjectURL(new Blob([data], {type:"application/json"}));
+  link.download = "chia-tien.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+};
 $("#csv").onclick = () => {
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([csv(names,expenses,paid)], {type:"text/csv;charset=utf-8"}));

@@ -2,11 +2,15 @@
 
 [Portfolio](https://enderkiss.github.io/engineering-lab/) · [Try RouteLab](https://enderkiss.github.io/engineering-lab/routelab/) · [CI results](https://github.com/EnderKiss/engineering-lab/actions/workflows/test.yml)
 
-Four JavaScript and TypeScript projects, including two browser-only utilities in Vietnamese. Built with AI assistance. All sample tickets are fictional.
+Four JavaScript and TypeScript projects, including two collaborative apps with ChatGPT sign-in. Built with AI assistance. All sample tickets are fictional.
 
 ## Chia Tiền · Group expense calculator
 
-[Try Chia Tiền](https://enderkiss.github.io/engineering-lab/chia-tien/) · [Settlement code](docs/chia-tien/split.js)
+[Chia Tiền Online](https://chia-tien-enderkiss.stellarpear256.chatgpt.site/) · [Online source and setup](chia-tien-online/)
+
+Manage multiple shared ledgers, invite participants with expiring single-use links and synchronize balances on different devices. A server-side version check rejects concurrent writes. Export a JSON file from the original browser and import it as a new group after signing in.
+
+[Use the offline edition](https://enderkiss.github.io/engineering-lab/chia-tien/) · [Settlement code](docs/chia-tien/split.js)
 
 Choose a different payer and subset of participants for each expense. Try the example group, edit a bill, then copy the settlement into a chat. Whole đồng remainders go to participants in group order. The algorithm matches debtors to creditors without guaranteeing the fewest possible transfers. Log full or partial repayments, undo them and export a UTF-8 CSV. Repayments update balances without changing the spending total. One group persists in local storage. Copy the report before clearing browser data. There is no cross-device sync or real payment processing.
 
