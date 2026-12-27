@@ -1,4 +1,4 @@
-export function settle(names, expenses) {
+export function settle(names, expenses, paid = []) {
   const balances = names.map(() => 0);
   let total = 0;
   for (const { amount, payer, members } of expenses) {
@@ -23,6 +23,16 @@ export function settle(names, expenses) {
           Number(i < amount % members.length)),
     );
   }
+  // A repayment offsets debt without increasing the group's spending.
+  for (const {from, to, amount} of paid) {
+    if (from === to || ![from,to].every(i => Number.isInteger(i) && i >= 0 && i < names.length)
+        || !Number.isSafeInteger(amount) || amount < 1
+        || !Number.isSafeInteger(balances[from] + amount)
+        || !Number.isSafeInteger(balances[to] - amount))
+      throw Error("Giao dịch không hợp lệ.");
+    balances[from] += amount;
+    balances[to] -= amount;
+  }
   const ranked = balances
     .map((value, id) => ({ id, value }))
     .sort((a, b) => a.value - b.value);
@@ -40,4 +50,18 @@ export function settle(names, expenses) {
     if (!to.value) right--;
   }
   return { balances, transfers, total };
+}
+
+export function csv(names, expenses, paid) {
+  const { transfers } = settle(names, expenses, paid);
+  const rows = [["Loại","Nội dung","Người trả","Người nhận hoặc cùng chia","Số tiền (VND)"],
+    ...expenses.map(e => ["Chi phí",e.title,names[e.payer],e.members.map(i => names[i]).join(", "),e.amount]),
+    ...[paid,transfers].flatMap((list,i) => list.map(t =>
+      [i ? "Còn phải chuyển" : "Đã chuyển","",names[t.from],names[t.to],t.amount]))];
+  function cell(value) {
+    if (typeof value === "number") return String(value);
+    const prefix = /^\s*[=+@-]/.test(value) ? "'" : "";
+    return '"' + prefix + value.replaceAll('"','""') + '"';
+  }
+  return "\uFEFF" + rows.map(row => row.map(cell).join(",")).join("\r\n");
 }

@@ -57,6 +57,16 @@
                 <option value="webp">WebP · Hỗ trợ nền trong suốt</option>
               </select></label
             >
+            <label>Khung hình
+              <select id="ratio">
+                <option value="0">Giữ nguyên ảnh</option>
+                <option value="0.75">3:4 · Chân dung</option>
+                <option value="0.6666666666666666">2:3 · Ảnh thẻ</option>
+                <option value="1">1:1 · Ảnh đại diện</option>
+                <option value="1.7777777777777777">16:9 · Ảnh bìa</option>
+              </select>
+            </label>
+            <small>Chọn tỷ lệ sẽ cắt từ giữa ảnh. Kiểm tra khung hình trước khi dùng.</small>
             <button id="run" class="primary full">Nén ảnh</button>
             <p role="alert"></p>
           </form>
@@ -72,6 +82,7 @@
               <h2>2. Tải kết quả</h2>
               <button id="zip" hidden>Tải tất cả (.zip)</button>
             </div>
+            <button id="stop" hidden>Dừng nén</button>
             <progress hidden></progress>
             <div id="results" aria-live="polite">
               <p>
@@ -87,6 +98,15 @@
         thấp, kích thước ảnh sẽ giảm. Hãy kiểm tra độ rõ trước khi nộp.
       </footer>
     </main>
+    <dialog aria-labelledby="caption">
+      <form method="dialog" class="line"><b id="caption"></b><button>Đóng</button></form>
+      <div class="line"><span>Gốc theo khung</span><span>Sau khi nén</span></div>
+      <div id="comparison">
+        <img id="compressed" alt="Sau khi nén" />
+        <img id="original" alt="Ảnh gốc" />
+      </div>
+      <input id="slider" type="range" min="0" max="100" aria-label="Tỷ lệ hiển thị ảnh gốc" />
+    </dialog>
     <script type="module" src="app.js"></script>
   </body>
 </html>

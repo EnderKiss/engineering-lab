@@ -8,7 +8,7 @@ Four JavaScript and TypeScript projects, including two browser-only utilities in
 
 [Try Chia Tiền](https://enderkiss.github.io/engineering-lab/chia-tien/) · [Settlement code](docs/chia-tien/split.js)
 
-Choose a different payer and subset of participants for each expense. Try the example group, edit a bill, then copy the settlement into a chat. Whole đồng remainders go to participants in group order. The algorithm matches debtors to creditors without guaranteeing the fewest possible transfers. One group persists in local storage. Copy the report before clearing browser data. There is no cross-device sync or real payment processing.
+Choose a different payer and subset of participants for each expense. Try the example group, edit a bill, then copy the settlement into a chat. Whole đồng remainders go to participants in group order. The algorithm matches debtors to creditors without guaranteeing the fewest possible transfers. Log full or partial repayments, undo them and export a UTF-8 CSV. Repayments update balances without changing the spending total. One group persists in local storage. Copy the report before clearing browser data. There is no cross-device sync or real payment processing.
 
 ![Group settlement](docs/chia-tien.png)
 
@@ -16,7 +16,7 @@ Choose a different payer and subset of participants for each expense. Try the ex
 
 [Try Gọn Ảnh](https://enderkiss.github.io/engineering-lab/gon-anh/) · [Encoder](docs/gon-anh/compress.js) · [ZIP writer](docs/gon-anh/zip.js)
 
-Select up to 20 JPEG, PNG or WebP files, set a per-image byte budget and download JPG or WebP files individually or as a ZIP. Canvas encoding runs locally, searches quality settings and reduces dimensions when necessary. No images are uploaded. Review fine text before submission. Animated images become stills and JPEG flattens transparency onto white.
+Select up to 20 JPEG, PNG or WebP files, set a per-image byte budget and download JPG or WebP files individually or as a ZIP. Choose an optional centered crop (3:4, 2:3, square or 16:9), compare output with the cropped original using the slider, or stop a batch while retaining completed images. Canvas encoding runs locally, searches quality settings and reduces dimensions when necessary. No images are uploaded. Review fine text before submission. Animated images become stills and JPEG flattens transparency onto white.
 
 ![Batch compression](docs/gon-anh.png)
 
@@ -66,6 +66,8 @@ Writes use JSON. The server checks field lengths and allowed values, limits requ
 [Live demo](https://enderkiss.github.io/engineering-lab/routelab/) · [Search implementation](docs/routelab/search.js) · [Canvas UI](docs/routelab/app.js)
 
 ![RouteLab pathfinding example](docs/routelab.png)
+
+Add up to six stops. Compare a fixed order with a minimum-cost order computed by subset dynamic programming over cached directed shortest paths. Visits count the searches on selected legs only. Copy a link to share the terrain, stops and order setting.
 
 Paint walls or sand by dragging, move the start and goal, and run the comparison. Switch between searches to inspect explored cells. Keyboard users can focus the grid, move with arrow keys and paint with Space.
 

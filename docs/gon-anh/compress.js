@@ -1,4 +1,11 @@
-export async function compress(file, limit, edge, type) {
+export function cropBox(w, h, ratio = 0) {
+  if (!Number.isFinite(ratio) || ratio < 0) throw Error("Tỷ lệ không hợp lệ.");
+  const width = ratio ? Math.min(w,h * ratio) : w;
+  const height = ratio ? Math.min(h,w / ratio) : h;
+  return { x:(w-width)/2, y:(h-height)/2, width, height };
+}
+
+export async function compress(file, limit, edge, type, ratio = 0, signal) {
   if (
     !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
     file.size > 25000000
@@ -22,17 +29,19 @@ export async function compress(file, limit, edge, type) {
           quality,
         ),
       );
-    let scale = Math.min(1, edge / Math.max(bitmap.width, bitmap.height));
+    const box = cropBox(bitmap.width, bitmap.height, ratio);
+    let scale = Math.min(1, edge / Math.max(box.width, box.height));
     // Try progressively smaller dimensions only if minimum quality exceeds the cap.
     for (let step = 0; step < 12; step++) {
-      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      signal?.throwIfAborted();
+      canvas.width = Math.max(1, Math.round(box.width * scale));
+      canvas.height = Math.max(1, Math.round(box.height * scale));
       if (type === "jpeg") {
         ctx.fillStyle = "#fff";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
       }
       ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      ctx.drawImage(bitmap, box.x, box.y, box.width, box.height, 0, 0, canvas.width, canvas.height);
       let low = 0.46,
         high = 0.95;
       let best = await encode(high);
@@ -43,6 +52,7 @@ export async function compress(file, limit, edge, type) {
           continue;
         }
         for (let i = 0; i < 6; i++) {
+          signal?.throwIfAborted();
           const mid = (low + high) / 2,
             trial = await encode(mid);
           if (trial.size <= limit) {

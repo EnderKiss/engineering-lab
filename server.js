@@ -20,6 +20,7 @@ const files = [
   "routelab/index.html",
   "routelab/app.js",
   "routelab/search.js",
+  "routelab/plan.js",
 ];
 export function server(store) {
   return createServer(async (req, res) => {
@@ -34,7 +35,7 @@ export function server(store) {
       const path =
         req.url === "/"
           ? "index.html"
-          : req.url.slice(1).replace(/\/$/, "/index.html");
+          : req.url.split("?")[0].slice(1).replace(/\/$/, "/index.html");
       if (req.method === "GET" && files.includes(path)) {
         const mime = {
           html: "text/html",

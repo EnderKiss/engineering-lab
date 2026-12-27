@@ -88,7 +88,7 @@
     <div class="flex spread">
       <div>
         <h1>Pathfinding lab</h1>
-        <p>Draw obstacles, then compare the cost and cells explored.</p>
+        <p>Add up to six stops. Compare A* and Dijkstra on the same delivery route.</p>
       </div>
       <button id="run" class="primary">▶ Run comparison</button>
     </div>
@@ -100,11 +100,16 @@
       <div class="flex spread">
         <div class="flex" id="tools">
           <button>Wall</button><button>Sand ×5</button><button>Erase</button
-          ><button>Start</button><button>Goal</button>
+          ><button>Start</button><button>Goal</button><button>＋ Stop</button>
         </div>
         <div class="flex">
+          <button id="share">Copy map link</button>
           <button id="reset">Example</button><button id="clear">Clear</button>
         </div>
+      </div>
+      <div class="flex spread" style="margin-top:16px">
+        <label><input id="optimize" type="checkbox" checked /> Optimize stop order</label>
+        <b role="status" id="itinerary"></b>
       </div>
       <canvas
         width="1110"
@@ -120,6 +125,7 @@
         </div>
       </div>
     </section>
+    <p>Use Erase to remove a stop. Explored cells count visits along the selected legs, including revisits.</p>
   </main>
   <script type="module" src="./app.js"></script>
 </html>

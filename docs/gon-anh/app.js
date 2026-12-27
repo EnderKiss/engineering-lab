@@ -3,6 +3,7 @@ import { archive } from "./zip.js";
 const $ = (s) => document.querySelector(s),
   format = (n) =>
     (n / 1000).toLocaleString("vi-VN", { maximumFractionDigits: 2 }) + " KB";
+let controller;
 let files = [],
   outputs = [],
   busy = false;
@@ -19,7 +20,11 @@ function clear() {
 }
 function select(list) {
   if (busy || !list.length) return;
-  files = list.length > 20 ? [] : Array.from(list);
+  if (list.length > 20) {
+    $("[role=alert]").textContent = "Mỗi lần chỉ chọn tối đa 20 ảnh.";
+    return;
+  }
+  files = Array.from(list);
   clear();
   $("#selection").textContent = files.length
     ? files.length + " ảnh · Chọn lại"
@@ -60,6 +65,11 @@ $("#settings").onsubmit = async (e) => {
   }
   clear();
   lock(true);
+  controller = new AbortController();
+  const stop = $("#stop");
+  stop.hidden = stop.disabled = false;
+  stop.onclick = () => { controller.abort(); stop.disabled = true; };
+  const ratio = Number($("#ratio").value);
   const type = $("#type").value,
     limit = Number($("#limit").value) * 1000,
     edge = Number($("#size").value),
@@ -75,7 +85,8 @@ $("#settings").onsubmit = async (e) => {
       row.className = "entry file";
       $("#results").append(row);
       try {
-        const result = await compress(file, limit, edge, type);
+        const result = await compress(file, limit, edge, type, ratio, controller.signal);
+        controller.signal.throwIfAborted();
         const { blob, width, height } = result,
           url = URL.createObjectURL(blob);
         const base = file.name
@@ -104,7 +115,21 @@ $("#settings").onsubmit = async (e) => {
         const link = row.querySelector(".button");
         link.href = url;
         link.download = name;
+        const compare = document.createElement("button");
+        compare.textContent = "So sánh";
+        compare.onclick = () => {
+          $("#original").src = URL.createObjectURL(file);
+          $("#compressed").src = url;
+          $("#slider").value = "50";
+          $("#slider").oninput();
+          $("#comparison").style.width = Math.min(120, 56 * width / height) + "vh";
+          $("#comparison").style.aspectRatio = width + "/" + height;
+          $("#caption").textContent = file.name + " · " + format(file.size) + " → " + format(blob.size);
+          $("dialog").showModal();
+        };
+        link.after(compare);
       } catch (err) {
+        if (controller.signal.aborted) { row.remove(); break; }
         row.classList.add("warn");
         row.textContent =
           file.name +
@@ -117,7 +142,7 @@ $("#settings").onsubmit = async (e) => {
     }
     $("#summary").textContent = format(after);
     $("#detail").textContent =
-      outputs.length +
+      (controller.signal.aborted ? "Đã dừng · " : "") + outputs.length +
       "/" +
       files.length +
       " ảnh đạt giới hạn " +
@@ -125,6 +150,7 @@ $("#settings").onsubmit = async (e) => {
       (before ? " · Gốc " + format(before) : "");
     $("#zip").hidden = outputs.length < 2;
   } finally {
+    stop.hidden = true;
     progress.hidden = true;
     lock(false);
   }
@@ -142,4 +168,12 @@ $("#zip").onclick = async () => {
   } finally {
     lock(false);
   }
+};
+$("#slider").oninput = () => {
+  $("#comparison").style.setProperty("--split", $("#slider").value + "%");
+};
+$("dialog").onclose = () => {
+  URL.revokeObjectURL($("#original").src);
+  $("#original").removeAttribute("src");
+  $("#compressed").removeAttribute("src");
 };

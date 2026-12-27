@@ -1,9 +1,10 @@
-import { settle } from "./split.js";
+import { settle, csv } from "./split.js";
 const $ = (s) => document.querySelector(s),
   money = (n) => n.toLocaleString("vi-VN") + " đ";
 const key = "chiatien.v1";
 let names = [],
   expenses = [],
+  paid = [],
   editing = -1,
   report = "";
 function node(tag, text, cls = "") {
@@ -14,7 +15,7 @@ function node(tag, text, cls = "") {
 }
 function persist() {
   try {
-    localStorage.setItem(key, JSON.stringify({ names, expenses }));
+    localStorage.setItem(key, JSON.stringify({ names, expenses, paid }));
   } catch {
     $("#storage").textContent =
       "Không thể lưu trên thiết bị. Hãy sao chép quyết toán trước khi đóng trang.";
@@ -47,7 +48,7 @@ function clearForm() {
   $("#expense p").textContent = "";
 }
 function render() {
-  const { total, balances, transfers } = settle(names, expenses);
+  const { total, balances, transfers } = settle(names, expenses, paid);
   $("#notice").textContent = "";
   $("#fallback").hidden = true;
   $("#total").textContent = money(total);
@@ -56,9 +57,43 @@ function render() {
   );
   if (!lines.length)
     lines.push(
-      total ? "Đã cân bằng, không cần chuyển thêm." : "Chưa có khoản chi.",
+      total || paid.length ? "Đã cân bằng, không cần chuyển thêm." : "Chưa có khoản chi.",
     );
-  $("#payments").replaceChildren(...lines.map((line) => node("p", line)));
+  $("#payments").replaceChildren(...lines.map((line, i) => {
+    const row = node("div", "", "payment");
+    row.append(node("p",line));
+    if (!transfers[i]) return row;
+    const {from, to, amount} = transfers[i];
+    const form = node("form", "", "line");
+    const input = node("input", "");
+    input.type = "number";
+    input.min = "1";
+    input.max = input.value = String(amount);
+    input.required = true;
+    input.setAttribute("aria-label", "Số tiền đã chuyển từ " + names[from] + " cho " + names[to]);
+    form.append(input, node("button","Ghi đã trả"));
+    form.onsubmit = e => {
+      e.preventDefault();
+      paid.push({from, to, amount: input.valueAsNumber});
+      persist();
+      render();
+    };
+    row.append(form);
+    return row;
+  }));
+  const receipts = paid.map(t => names[t.from] + " → " + names[t.to] + " · " + money(t.amount));
+  $("#receipts").hidden = paid.length === 0;
+  $("#ledger").replaceChildren(...receipts.map((line,i) => {
+    const row = node("div","","line entry");
+    const undo = node("button","Hoàn tác");
+    undo.onclick = () => {
+      paid.splice(i,1);
+      persist();
+      render();
+    };
+    row.append(node("span",line),undo);
+    return row;
+  }).reverse());
   $("#balances").replaceChildren(
     ...balances.map((value, i) => {
       const row = node("div", "", "line entry");
@@ -89,6 +124,7 @@ function render() {
   report = [
     "Tổng chi: " + money(total),
     ...details,
+    ...(paid.length ? ["", "Đã chuyển:", ...receipts] : []),
     "",
     "Quyết toán:",
     ...lines,
@@ -208,12 +244,20 @@ $("dialog").onclose = () => {
   if ($("dialog").returnValue === "reset") {
     names = [];
     expenses = [];
+    paid = [];
     $("#start").reset();
     $("#start p").textContent = "";
     persist();
     setup();
     $("dialog").returnValue = "";
   }
+};
+$("#csv").onclick = () => {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([csv(names,expenses,paid)], {type:"text/csv;charset=utf-8"}));
+  link.download = "quyet-toan.csv";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href),30000);
 };
 $("#share").onclick = async () => {
   try {
@@ -229,7 +273,8 @@ $("#share").onclick = async () => {
 try {
   const saved = JSON.parse(localStorage.getItem(key));
   if (saved) {
-    settle(saved.names, saved.expenses);
+    settle(saved.names, saved.expenses, saved.paid);
+    paid = saved.paid ?? [];
     names = saved.names;
     expenses = saved.expenses;
   }

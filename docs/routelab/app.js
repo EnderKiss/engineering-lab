@@ -1,4 +1,4 @@
-import { search } from "./search.js";
+import { plan, readMap } from "./plan.js";
 const $ = (s) => document.querySelector(s),
   canvas = $("canvas"),
   ctx = canvas.getContext("2d");
@@ -6,7 +6,7 @@ const W = 37,
   H = 15,
   N = W * H,
   tools = [...document.querySelectorAll("#tools button")];
-let grid,
+let stops = [], grid,
   start,
   goal,
   results,
@@ -18,6 +18,7 @@ let grid,
 const colors = {
   Start: "#5de4bf",
   Goal: "#fc8697",
+  Stop: "#c0a1ff",
   Wall: "#647994",
   Sand: "#91683b",
   Explored: "#245382",
@@ -26,7 +27,7 @@ const colors = {
 $("#legend").innerHTML = Object.entries(colors)
   .map(([name, c]) => `<span><i style="--dot:${c}"></i>${name}</span>`)
   .join("");
-function draw(count = N) {
+function draw(count = Infinity) {
   const result = results?.[algorithm],
     seen = new Set(result?.visited.slice(0, count)),
     path = new Set(result && count >= result.visited.length ? result.path : []);
@@ -49,13 +50,14 @@ function draw(count = N) {
                 : seen.has(i)
                   ? colors.Explored
                   : "#203148";
+    if (stops.includes(i)) ctx.fillStyle = colors.Stop;
     ctx.beginPath();
     ctx.roundRect(x + 1, y + 1, 28, 28, 4);
     ctx.fill();
-    if (i === start || i === goal) {
+    if (i === start || i === goal || stops.includes(i)) {
       ctx.fillStyle = "#122130";
       ctx.font = "bold 18px system-ui";
-      ctx.fillText(i === start ? "S" : "G", x + 8, y + 21);
+      ctx.fillText(i === start ? "S" : i === goal ? "G" : String(stops.indexOf(i)+1), x + 8, y + 21);
     } else if (grid[i] === 5) {
       ctx.fillStyle = seen.has(i) ? "#a5ddff" : "#ffdc9f";
       ctx.fillRect(x + 12, y + 12, 6, 6);
@@ -68,6 +70,11 @@ function draw(count = N) {
 }
 function show(animate = false) {
   cancelAnimationFrame(frame);
+  const route = results?.[algorithm];
+  $("#itinerary").textContent = !route ? stops.length + "/6 stops · Run to update" :
+    !route.path.length ? "Unreachable stop or goal. Try erasing a wall." :
+    ["Start", ...route.order.map(i => "Stop " + (stops.indexOf(i)+1)), "Goal"].join(" → ") +
+      " · " + (route.path.length-1) + " steps";
   document.querySelectorAll("article").forEach((el, i) => {
     el.classList.toggle("active", i === algorithm);
     const r = results?.[i];
@@ -92,10 +99,11 @@ function show(animate = false) {
   step();
 }
 function run(animate = true) {
-  results = [true, false].map((mode) => search(grid, W, start, goal, mode));
+  results = [true, false].map((mode) => plan(grid, W, start, goal, stops, mode, $("#optimize").checked));
   show(animate);
 }
 function reset(example) {
+  stops = [];
   grid = Array(N).fill(1);
   start = W * 7 + 3;
   goal = W * 7 + 33;
@@ -117,11 +125,22 @@ function reset(example) {
 function paint(i) {
   cursor = i;
   if (i === start || i === goal) return draw();
-  if (tool < 3) grid[i] = [0, 5, 1][tool];
-  else {
+  if (tool === 5) {
+    if (stops.includes(i)) return;
+    if (stops.length >= 6) {
+      $("#itinerary").textContent = "Maximum six stops. Use Erase to remove a stop.";
+      return;
+    }
+    stops.push(i);
     grid[i] = 1;
-    if (tool === 3) start = i;
-    else goal = i;
+  } else {
+    stops = stops.filter(point => point !== i);
+    if (tool < 3) grid[i] = [0, 5, 1][tool];
+    else {
+      grid[i] = 1;
+      if (tool === 3) start = i;
+      else goal = i;
+    }
   }
   results = null;
   show();
@@ -134,7 +153,7 @@ function point(e) {
 }
 canvas.onpointerdown = (e) => {
   canvas.setPointerCapture(e.pointerId);
-  painting = true;
+  painting = tool !== 5;
   point(e);
 };
 canvas.onpointermove = (e) => {
@@ -180,4 +199,24 @@ $("#dijkstra").onclick = () => {
 };
 $("#reset").onclick = () => reset(true);
 $("#clear").onclick = () => reset(false);
-reset(true);
+$("#optimize").onchange = () => run(false);
+$("#share").onclick = async () => {
+  const url = new URL(location.href);
+  url.hash = [grid.join(""),start,goal,...stops].join(".");
+  url.searchParams.set("order", $("#optimize").checked ? "best" : "fixed");
+  try {
+    await navigator.clipboard.writeText(url.href);
+    $("#share").textContent = "Copied!";
+    setTimeout(() => $("#share").textContent = "Copy map link", 1600);
+  } catch { prompt("Copy map link",url.href); }
+};
+if (location.hash) {
+  try {
+    ({grid,start,goal,stops} = readMap(location.hash.slice(1),N));
+    $("#optimize").checked = new URLSearchParams(location.search).get("order") !== "fixed";
+    run(false);
+  } catch {
+    reset(true);
+    $("#itinerary").textContent = "Invalid link. Showing example.";
+  }
+} else reset(true);

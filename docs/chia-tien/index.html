@@ -72,12 +72,14 @@
             <small>Tổng chi của nhóm</small><strong id="total"></strong>
             <hr />
             <h2>Cần chuyển khoản</h2>
+            <small>Nhập số đồng đã chuyển thực tế. Ứng dụng chỉ ghi nhận, không chuyển tiền.</small>
             <div id="payments" aria-live="polite"></div>
           </aside>
           <section>
             <h2>Số dư từng người</h2>
             <div id="balances"></div>
             <button id="share" class="primary full">Sao chép quyết toán</button>
+            <button id="csv" class="full">Tải bảng quyết toán CSV ↓</button>
             <p id="notice" role="status"></p>
             <textarea
               id="fallback"
@@ -90,6 +92,11 @@
         </div>
       </div>
       <section>
+        <div id="receipts" hidden>
+          <h2>Đã chuyển</h2>
+          <div id="ledger"></div>
+          <hr />
+        </div>
         <h2 id="history"></h2>
         <div id="items"></div>
       </section>
