@@ -1,5 +1,6 @@
 "use client";
 import {useState} from "react";
+import {QrCode,Download} from "lucide-react";
 import QRCode from "qrcode";
 import banks from "./banks.json";
 import {vietQR} from "./vietqr";
@@ -11,7 +12,7 @@ export function TransferQR({who,max}:{who:string;max:number}){
   const [result,show]=useState<{url:string;summary:string}|null>(null);
   const [error,fail]=useState("");
   return <details className="qr">
-    <summary>Tạo VietQR cho {who}</summary>
+    <summary aria-label={"Tạo VietQR cho "+who}><QrCode/>Tạo VietQR</summary>
     <form onChange={()=>{show(null);fail("")}} onSubmit={async e=>{
       e.preventDefault();
       const form=e.currentTarget, data=new FormData(form);
@@ -38,7 +39,7 @@ export function TransferQR({who,max}:{who:string;max:number}){
     {error&&<p role="alert">{error}</p>}
     {result&&<div className="qrCard">
       <img src={result.url} alt="Mã VietQR chuyển khoản"/>
-      <b>{result.summary}</b><a download="chia-tien.png" href={result.url}>Tải mã PNG ↓</a>
+      <b>{result.summary}</b><a download="chia-tien.png" href={result.url}><Download size={16}/> Tải mã PNG</a>
       <small>Đối chiếu tên người nhận, tài khoản và số tiền trong ứng dụng ngân hàng. Mã này không tự ghi nhận thanh toán.</small>
     </div>}
   </details>;

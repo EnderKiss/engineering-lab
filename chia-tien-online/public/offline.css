@@ -1,1 +1,17 @@
-body{background:#f4f7f3;color:#162e2b;font:16px/1.5 system-ui}main{max-width:570px;margin:32px auto;padding:18px;overflow-wrap:anywhere}a{color:#076b56;font-weight:bold}h1{font-size:26px}form{background:white;padding:18px;border-radius:14px}input,select,button,fieldset{border:1px solid #cddbd2;padding:10px;border-radius:10px;font:inherit;box-sizing:border-box;width:100%;min-width:0}label{display:block;margin:10px 0}fieldset label{display:inline-block;margin:6px}input[type=checkbox]{width:auto}button{margin-top:16px;background:#076b56;color:white;cursor:pointer}#history p{border-bottom:1px solid #cddbd2;padding-bottom:10px}#sum{font-weight:bold;font-size:22px}
+@font-face{font-family:Be;src:url("/BeVietnamPro-Regular.ttf");font-display:swap}
+@font-face{font-family:Be;src:url("/BeVietnamPro-Bold.ttf");font-weight:700;font-display:swap}
+body{background:#f5f7f6;color:#162e2b;font:16px/1.5 Be,system-ui}main{max-width:570px;margin:32px auto;padding:18px;overflow-wrap:anywhere}a{color:#00644e;font-weight:bold}h1{font-size:26px}form{background:white;padding:18px;border-radius:14px}input,select,button,fieldset{border:1px solid #cddbd2;padding:10px;border-radius:10px;font:inherit;box-sizing:border-box;width:100%;min-width:0}label{display:block;margin:10px 0}fieldset label{display:inline-block;margin:6px}input[type=checkbox]{width:auto}button{margin-top:16px;background:#076b56;color:white;cursor:pointer}#history p{border-bottom:1px solid #cddbd2;padding-bottom:10px}#sum{font-weight:bold;font-size:22px}
+main{margin:12px auto}
+h1,h2{letter-spacing:-.04em}
+h1{display:flex;gap:10px;align-items:center}
+h1 img{width:34px}
+form{border:1px solid #dfe7e3}
+#sum{padding:20px 16px;background:#064d40;color:#fff;border-radius:14px}
+label{font-size:14px;font-weight:bold}
+input,select{font:16px Be,system-ui;margin-top:6px}
+fieldset{border:none;padding:0}
+fieldset label{padding:10px;margin:4px;border-radius:10px;background:#f4f6f5}
+fieldset label:has(:checked){background:#def4eb}
+input[type=checkbox]{accent-color:#00644e;margin:0 8px 0 0}
+button{padding:14px;font-weight:bold}
+#status{color:#536861;font-size:14px}

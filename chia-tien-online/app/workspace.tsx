@@ -1,5 +1,6 @@
 "use client";
 import { useEffect,useRef,useState,type FormEvent } from "react";
+import {ChartPie, Users, Wallet, Plus, UserPlus, Download, Copy, WifiOff, ReceiptText, Undo2, Pencil, Trash2, RefreshCw, Check, BookOpen} from "lucide-react";
 import { categories } from "./stats";
 import { Dashboard,TransferQR } from "./tools";
 import { settle,csv,type Expense,type Payment } from "./split";
@@ -237,36 +238,38 @@ export function Workspace({account}:{account:string}){
     draft(false);notice(false);fail("");setLink("");setImport(null);view(next);
     if(id || changed)void sync(id,true);
   }
+  const connection=<button disabled={busy} title="Cập nhật sổ" className={"quiet "+(live&&!offline?"connected":"")} onClick={()=>{fail("");void sync()}}>{live&&!offline?<span className="dot"/>:<RefreshCw/>}{busy?"Đang lưu…":offline?"Mất kết nối":live?"Trực tiếp":"Đồng bộ"}</button>;
   return <main>
     <div className="line spread heading">
-      <h1>Sổ nhóm</h1>
+      {book?<div className="chooseBook">
+        <div className="line spread"><small>Sổ nhóm</small>{connection}</div>
+        <select disabled={busy} aria-label="Chọn nhóm" value={book.id} onChange={e=>navigate("book",e.target.value)}>
+          {groups.map(g=><option key={g.id} value={g.id}>{g.title}</option>)}
+        </select>
+      </div>:<h1>{page==="join"?"Lời mời":"Sổ nhóm"}</h1>}
       <div className="line">
-        <button disabled={busy} onClick={()=>navigate("join")}>Nhập lời mời</button>
-        <button className="primary" disabled={busy} onClick={()=>navigate("create")}>＋ Tạo nhóm</button>
+        <button disabled={busy} onClick={()=>navigate("join")}><UserPlus/>Nhập lời mời</button>
+        {(book||page==="join")&&<button disabled={busy} onClick={()=>navigate("create")}><Plus/>Tạo nhóm</button>}
+        {book&&page==="book"&&<button className="primary jump" disabled={busy} onClick={()=>{
+          document.getElementById("entry")?.scrollIntoView({block:"start"});
+          document.querySelector<HTMLInputElement>("#entry [name=title]")?.focus({preventScroll:true});
+        }}><Plus/>Thêm khoản chi</button>}
       </div>
     </div>
     {error && <div role="alert">{error} <button onClick={()=>{fail("");void sync();}}>Thử tải lại</button></div>}
     {changed && <div role="alert">Sổ đã được cập nhật trên thiết bị khác. <button onClick={()=>navigate("book",book?.id)}>Bỏ bản nháp và tải bản mới</button></div>}
     <fieldset disabled={busy}>
       {book && <div className="line spread toolbar">
-        <select aria-label="Chọn nhóm" value={book.id} onChange={e=>navigate("book",e.target.value)}>
-          {groups.map(g=><option key={g.id} value={g.id}>{g.title}</option>)}
-        </select>
-        <div className="line">
-          <button aria-pressed={page==="book"} onClick={()=>navigate("book")}>Chi tiêu</button>
-          <button aria-pressed={page==="stats"} onClick={()=>navigate("stats")}>Thống kê</button>
-          <button aria-pressed={page==="members"} onClick={()=>navigate("members")}>Thành viên ({book.names.length})</button>
+        <div className="line tabs">
+          <button aria-pressed={page==="book"} onClick={()=>navigate("book")}><Wallet/>Chi tiêu</button>
+          <button aria-pressed={page==="stats"} onClick={()=>navigate("stats")}><ChartPie/>Thống kê</button>
+          <button aria-pressed={page==="members"} onClick={()=>navigate("members")}><Users/>Thành viên <span>{book.names.length}</span></button>
         </div>
-        <button className="quiet" onClick={()=>{fail("");void sync()}}>{busy?"Đang lưu…":offline?"Mất kết nối":live?"● Trực tiếp":"↻ Đồng bộ "+last}</button>
-      </div>}
-      {book && <div className="line storage">
-        <button onClick={enable}>{trusted?"Tắt ngoại tuyến":"Bật ngoại tuyến"}</button>
-        {trusted&&<a href="/offline.html">Sổ trên máy · {waiting} chờ gửi</a>}
-        <small>{offline?"Mất mạng · Chỉ thêm khoản chi mới khi đã bật ngoại tuyến.":"Cập nhật lúc "+last}</small>
+        {connection}
       </div>}
       {page==="loading"?<p>Đang tải sổ nhóm…</p>:page==="join"?
         <section className="compact">
-          <h2>Tham gia nhóm</h2>
+          <div className="formIcon"><UserPlus/></div><h2>Tham gia nhóm</h2>
           <p>Chỉ dùng lời mời được gửi riêng cho bạn. Khi xác nhận, tài khoản này sẽ gắn với tên người được mời.</p>
           <form onSubmit={e=>{e.preventDefault();void save("join",{code:code.trim().split("#").pop()})}}>
             <label>Liên kết hoặc mã mời<input required value={code} onChange={e=>setCode(e.target.value)}/></label>
@@ -275,7 +278,7 @@ export function Workspace({account}:{account:string}){
           </form>
         </section>:page==="create"?
         <section className="compact">
-          <h2>Tạo sổ chi tiêu</h2>
+          <div className="formIcon"><BookOpen/></div><h2>Tạo sổ chi tiêu</h2>
           <p>Bạn có thể tạo riêng từng nhóm cho chuyến đi, gia đình hoặc đồng nghiệp.</p>
           <form key={imported?"import":"new"} onSubmit={e=>{
             const f=form(e);
@@ -291,7 +294,7 @@ export function Workspace({account}:{account:string}){
             <button className="primary">{imported?"Nhập thành nhóm mới":"Tạo nhóm"}</button>
           </form>
           <details><summary>Nhập nhóm từ bản trên máy</summary>
-            <p>Chọn “Xuất nhóm JSON” ở <a target="_blank" rel="noreferrer" href="https://enderkiss.github.io/engineering-lab/chia-tien/">bản cũ</a>. Dữ liệu chỉ gửi lên khi bạn xác nhận tạo nhóm.</p>
+            <p>Chọn “Xuất nhóm JSON” ở <a target="_blank" rel="noreferrer" href="https://enderkiss.github.io/engineering-lab/chia-tien/">bản trên máy</a>. Dữ liệu chỉ gửi lên khi bạn xác nhận tạo nhóm.</p>
             <input type="file" aria-label="Chọn tệp JSON" accept=".json" onChange={async e=>{
               const file=e.target.files?.[0]; if(!file)return;
               setImport(null);fail("");
@@ -306,8 +309,13 @@ export function Workspace({account}:{account:string}){
           </details>
         </section>:book && page==="stats"?<Dashboard key={book.id} book={book}/>:book && page==="members"?<Members key={book.id} book={book} save={save} link={link}/>:
           book?<Ledger key={book.id+"-"+book.version} book={book} save={save} mark={draft}/>:null}
+      {book && <div className="line storage">
+        <button onClick={enable}><WifiOff/>{trusted?"Tắt ngoại tuyến":"Bật ngoại tuyến"}</button>
+        {trusted&&<a href="/offline.html">Sổ trên máy · {waiting} chờ gửi</a>}
+        <small>{offline?"Mất mạng · Chỉ thêm khoản chi mới khi đã bật ngoại tuyến.":"Cập nhật lúc "+last}</small>
+      </div>}
     </fieldset>
-    <footer>Theo dõi thay đổi trực tiếp, kiểm tra dự phòng mỗi 15 giây. Khi ngoại tuyến chỉ thêm được khoản mới. Ứng dụng chỉ ghi nhận, không thực hiện chuyển tiền.</footer>
+    <footer>Chia Tiền chỉ ghi nhận các khoản đã trả. Bạn thực hiện chuyển tiền trong ứng dụng ngân hàng.</footer>
   </main>;
 }
 
@@ -338,6 +346,41 @@ function Members({book:b,save,link}:{book:Book;save:Save;link:string}){
   </section></div>;
 }
 
+function Amount({value,max=99999999999}:{value?:number;max?:number}){
+  const limit=Math.min(99999999999,max);
+  return <input name="amount" className="cash" required inputMode="numeric" placeholder="250.000"
+    defaultValue={value?.toLocaleString("vi-VN")} pattern="[0-9.]{1,14}" onChange={e=>{
+      const el=e.currentTarget;
+      const raw=el.value.replaceAll(".","");
+      if(!/^\d{1,11}$/.test(raw)||!Number(raw)||Number(raw)>limit){
+        el.setCustomValidity("Nhập từ 1 đ đến "+money(limit)+".");
+        return;
+      }
+      el.setCustomValidity("");
+      const tail=el.value.slice(el.selectionStart??el.value.length).replaceAll(".","").length;
+      el.value=Number(raw).toLocaleString("vi-VN");
+      let cursor=el.value.length;
+      for(let i=0;i<tail&&cursor>0;){if(el.value[--cursor]!==".")i++;}
+      el.setSelectionRange(cursor,cursor);
+    }}/>;
+}
+
+function Participants({names,initial,mark}:{names:string[];initial?:number[];mark:(v:boolean)=>void}){
+  const [selected,set]=useState(initial??names.map((_,i)=>i));
+  const all=selected.length===names.length;
+  return <>
+    <div className="line spread"><b>Chia đều cho</b>
+      <button className="allNames" type="button" onClick={()=>{mark(true);set(all?[]:names.map((_,i)=>i))}}>
+        {all?"Bỏ chọn tất cả":"Chọn tất cả"}
+      </button>
+    </div>
+    <div className="line chips">{names.map((n,i)=><label key={i}>
+      <input name="member" value={i} type="checkbox" checked={selected.includes(i)}
+        onChange={e=>set(e.target.checked?[...selected,i]:selected.filter(j=>j!==i))}/>{n}
+    </label>)}</div>
+  </>;
+}
+
 function Ledger({book:b,save,mark}:{book:Book;save:Save;mark:(v:boolean)=>void}){
   const {names,expenses,paid}=b;
   const {balances,total,transfers}=settle(names,expenses,paid);
@@ -347,41 +390,45 @@ function Ledger({book:b,save,mark}:{book:Book;save:Save;mark:(v:boolean)=>void})
   const report=[b.title+" · "+money(total),...expenses.map(e=>e.title+" · "+money(e.amount)+" · "+names[e.payer]+" trả cho "+e.members.map(i=>names[i]).join(", ")),
     "Đã chuyển",...paid.map(describe),"Cần chuyển",...(transfers.length?transfers.map(describe):["Đã cân bằng"])].join("\n");
   return <>
-    <div className="columns">
-      <div>
+    <div className="columns ledger">
+      <div className="overview">
         <div className="total"><small>Tổng chi · {expenses.length} khoản</small><strong>{money(total)}</strong>
-          <div className="line spread"><span>{names[b.me]} · Bạn</span>
+          <div className="line spread yourShare"><span>{names[b.me]} · Bạn</span>
           <b>{balances[b.me]===0?"Đã cân bằng":(balances[b.me]>0?"Được nhận ":"Cần trả ")+money(Math.abs(balances[b.me]))}</b></div>
         </div>
-        <section><h2>Cần chuyển</h2>
+        <section className="settlement"><h2>Cần chuyển</h2>
           {!transfers.length && <p>{total?"Đã cân bằng.":"Chưa có khoản cần chuyển."}</p>}
           {transfers.map(t=><div className="transfer" key={t.from+"-"+t.to}>
-            <b>{describe(t)}</b>
-            <TransferQR who={names[t.to]} max={t.amount}/>
-            {(b.owner===b.me||t.from===b.me) && <form className="line" onChange={()=>mark(true)} onSubmit={e=>{
-              const f=form(e);void save("pay",{...t,amount:Number(f.get("amount"))});
-            }}>
-              <input aria-label="Số tiền đã trả" name="amount" type="number" min="1" required max={Math.min(99999999999,t.amount)} defaultValue={Math.min(99999999999,t.amount)}/>
-              <button>Ghi đã trả</button>
-            </form>}
+            <div className="line spread"><span>{names[t.from]} trả {names[t.to]}</span><b>{money(t.amount)}</b></div>
+            <div className="transferActions">
+              <TransferQR who={names[t.to]} max={t.amount}/>
+              {(b.owner===b.me||t.from===b.me) && <details className="repayment">
+                <summary><Check/>Ghi đã trả</summary>
+                <form className="line" onChange={()=>mark(true)} onSubmit={e=>{
+                  const f=form(e);
+                  void save("pay",{...t,amount:Number(String(f.get("amount")).replaceAll(".",""))});
+                }}>
+                  <label>Số tiền đã trả (đồng)<Amount value={Math.min(99999999999,t.amount)} max={t.amount}/></label>
+                  <button className="primary">Xác nhận</button>
+                </form>
+              </details>}
+            </div>
           </div>)}
-          <div className="line"><button onClick={async()=>set(await copy(report))}>{copied?"Đã sao chép":"Sao chép quyết toán"}</button>
-            <button onClick={()=>download(csv(names,expenses,paid),"quyet-toan.csv","text/csv")}>Tải CSV ↓</button></div>
+          <div className="line exports"><button onClick={async()=>set(await copy(report))}>{copied?<Check/>:<Copy/>}{copied?"Đã sao chép":"Sao chép quyết toán"}</button>
+            <button onClick={()=>download(csv(names,expenses,paid),"quyet-toan.csv","text/csv")}><Download/>Tải CSV</button></div>
         </section>
       </div>
-      <section id="entry"><h2>{edit?"Sửa khoản chi":"Thêm khoản chi"}</h2>
+      <section id="entry"><h2><ReceiptText/>{edit?"Sửa khoản chi":"Thêm khoản chi"}</h2>
         <form key={edit?.id||"new"} onChange={()=>mark(true)} onSubmit={e=>{
           const f=form(e);
-          void save("expense",{entry:edit?.id,title:f.get("title"),category:f.get("category"),amount:Number(f.get("amount")),payer:Number(f.get("payer")),members:f.getAll("member").map(Number)});
+          void save("expense",{entry:edit?.id,title:f.get("title"),category:f.get("category"),amount:Number(String(f.get("amount")).replaceAll(".","")),payer:Number(f.get("payer")),members:f.getAll("member").map(Number)});
         }}>
           <label>Nội dung<input name="title" placeholder="Ví dụ: Ăn tối" maxLength={80} required defaultValue={edit?.title}/></label>
-          <label>Số tiền (đồng)<input name="amount" required type="number" inputMode="numeric" min="1" max="99999999999" placeholder="250000" defaultValue={edit?.amount}/></label>
-          <label>Danh mục<select name="category" defaultValue={edit?.category||"Khác"}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>
-          <label>Người đã trả<select name="payer" defaultValue={edit?.payer??b.me}>{names.map((n,i)=><option key={i} value={i}>{n}</option>)}</select></label>
-          <b>Chia đều cho</b><div className="line chips">{names.map((n,i)=><label key={i}>
-            <input name="member" value={i} type="checkbox" defaultChecked={edit?edit.members.includes(i):true}/>{n}
-          </label>)}</div>
-          <div className="line"><button className="primary">{edit?"Lưu thay đổi":"＋ Thêm khoản chi"}</button>
+          <label>Số tiền (đồng)<Amount value={edit?.amount}/></label>
+          <div className="pair"><label>Danh mục<select name="category" defaultValue={edit?.category||"Khác"}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>
+          <label>Người đã trả<select name="payer" defaultValue={edit?.payer??b.me}>{names.map((n,i)=><option key={i} value={i}>{n}</option>)}</select></label></div>
+          <Participants names={names} initial={edit?.members} mark={mark}/>
+          <div className="line submit"><button className="primary">{edit?<Check/>:<Plus/>}{edit?"Lưu thay đổi":"Thêm khoản chi"}</button>
           {edit&&<button type="button" onClick={()=>{choose(null);mark(false)}}>Hủy</button>}</div>
         </form>
       </section>
@@ -390,16 +437,16 @@ function Ledger({book:b,save,mark}:{book:Book;save:Save;mark:(v:boolean)=>void})
       <section><h2>Số dư từng người</h2>{balances.map((v,i)=><div className="row" key={i}>
         <i>{names[i][0]}</i><span>{names[i]}</span><b className={v<0?"debt":""}>{v===0?"Đã đủ":(v>0?"Nhận ":"Trả ")+money(Math.abs(v))}</b>
       </div>)}</section>
-      <section><h2>Lịch sử chi tiêu</h2>
+      <section className="history"><h2>Lịch sử chi tiêu</h2>
         {![...expenses,...paid].length && <p>Thêm khoản đầu tiên để bắt đầu chia tiền.</p>}
         {expenses.slice().reverse().map(e=><div key={e.id} className="row">
           <span><b>{e.title} · {money(e.amount)}</b><small>{e.category||"Khác"} · {names[e.payer]} trả cho {e.members.map(i=>names[i]).join(", ")}</small></span>
-          {e.editable&&<><button onClick={()=>{choose(e);mark(true);document.querySelector("#entry")?.scrollIntoView()}}>Sửa</button>
-          <button onClick={()=>{if(confirm("Xóa "+e.title+"?"))void save("remove",{kind:"expense",entry:e.id})}}>Xóa</button></>}
+          {e.editable&&<><button onClick={()=>{choose(e);mark(true);document.querySelector("#entry")?.scrollIntoView()}} aria-label={"Sửa "+e.title} title="Sửa"><Pencil/></button>
+          <button onClick={()=>{if(confirm("Xóa "+e.title+"?"))void save("remove",{kind:"expense",entry:e.id})}} aria-label={"Xóa "+e.title} title="Xóa"><Trash2/></button></>}
         </div>)}
         {!!paid.length&&<h3>Đã chuyển</h3>}
         {paid.slice().reverse().map(p=><div key={p.id} className="row"><span>{describe(p)}</span>
-          {p.editable&&<button onClick={()=>{if(confirm("Hoàn tác khoản đã trả?"))void save("remove",{kind:"paid",entry:p.id})}}>Hoàn tác</button>}</div>)}
+          {p.editable&&<button onClick={()=>{if(confirm("Hoàn tác khoản đã trả?"))void save("remove",{kind:"paid",entry:p.id})}}><Undo2/>Hoàn tác</button>}</div>)}
       </section>
     </div>
   </>;
