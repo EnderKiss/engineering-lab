@@ -96,3 +96,48 @@ test("offline imports preserve participant indexes and discard forged membership
   for(const bad of [{names:["An","an"]},{expenses:[{...bill,members:[0,0]}]},{owner:5},{paid:[{from:1,to:1,amount:2}]}])
     await assert.rejects(call("bob","create",{...source,...bad}),{status:400});
 });
+import {summarize,monthOf} from "../app/stats.ts";
+import {vietQR,crc16} from "../app/vietqr.ts";
+
+test("offline additions survive competing writes and retries, but never resurrect deleted rows",async t=>{
+  const call=fixture(t), id=await pair(call);
+  const draft={...bill,id,account:"bob",me:1,token:crypto.randomUUID(),at:Date.now()-100000,category:"Ăn uống"};
+  await call("alice","expense",{id,version:3,...bill});
+  await call("bob","append",draft);
+  assert.equal((await call("bob","append",draft)).duplicate,true);
+  const read=await call("alice","read",{id});
+  assert.equal(read.version,5);
+  assert.equal(read.expenses.length,2);
+  assert.equal(read.expenses[1].at,draft.at);
+  assert.equal(read.expenses[1].category,draft.category);
+  await call("alice","remove",{id,version:5,entry:draft.token});
+  await call("bob","append",draft);
+  assert.equal((await call("bob","read",{id})).expenses.length,1);
+  await assert.rejects(call("alice","append",draft),{status:403});
+  await assert.rejects(call("bob","append",{...draft,token:crypto.randomUUID(),category:"other"}),{status:400});
+  await call("alice","revoke",{id,version:6,person:1});
+  await assert.rejects(call("bob","append",draft),{status:403});
+});
+test("dashboard uses Vietnam month, whole-dong shares and uncategorized legacy rows",()=>{
+  const at=Date.parse("2026-01-31T17:00:00Z");
+  assert.equal(monthOf(at),"2026-02");
+  const ledger=[{...bill,at,amount:301,category:"Ăn uống"},{...bill,at:at-1}];
+  const data=summarize(create.names,ledger,"2026-02");
+  assert.deepEqual(data.shares,[101,100,100]);
+  assert.deepEqual(data.amounts,[301,0,0]);
+  assert.equal(data.total,301);
+  assert.equal(data.byCategory[0],301);
+  assert.equal(summarize(create.names,ledger,"").byCategory.at(-1),300);
+  assert.equal(summarize(create.names,[],"").total,0);
+});
+test("VietQR preserves leading zeros, BIN and exact dong amount",()=>{
+  assert.equal(crc16("123456789"),"29B1");
+  // Published sample, https://gpmpay.com/blog/tao-ma-vietqr-dong
+  assert.equal(vietQR("970422","0123456789",259000,"DH102938").slice(-4),"8FD7");
+  const code=vietQR("970436","0012345678",125000,"Chia tien");
+  assert.ok(code.startsWith("00020101021238540010A00000072701240006970436011000123456780208QRIBFTTA530370454061250005802VN62130809Chia tien6304"));
+  assert.equal(code.slice(-4),crc16(code.slice(0,-4)));
+  for(const amount of [-1,0,1.1,1e14])assert.throws(()=>vietQR("970436","00123456",amount,""));
+  assert.throws(()=>vietQR("970436","abcdef",10,""));
+  assert.throws(()=>vietQR("970436","00123456",10,"Chia tiền"));
+});

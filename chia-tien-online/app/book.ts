@@ -1,8 +1,9 @@
+import { categories } from "./stats.ts";
 import { settle, type Expense, type Payment } from "./split.ts";
 
 type Person = { name:string; uid?:string; invite?:string; expires?:number };
 type Stamp = { id:string; by:string; at:number };
-type Body = { people:Person[]; owner:number; expenses:(Expense & Stamp)[]; paid:(Payment & Stamp)[] };
+type Body = { removed?:string[]; people:Person[]; owner:number; expenses:(Expense & Stamp)[]; paid:(Payment & Stamp)[] };
 type Row = {id:string; title:string; version:number; updated:number; body:string};
 type Input = Record<string,unknown>;
 export class BookError extends Error {
@@ -31,7 +32,9 @@ function expense(v:unknown, len:number):Expense {
   check(Array.isArray(e.members) && e.members.length && e.members.length<=len,"Chọn người cùng chia.");
   const members=e.members.map(i=>index(i,len)).sort((a,b)=>a-b);
   check(new Set(members).size===members.length);
-  return {title:label(e.title,80), amount:money(e.amount), payer:index(e.payer,len), members};
+  const category=e.category??"Khác";
+  check(typeof category==="string" && categories.includes(category));
+  return {category,title:label(e.title,80), amount:money(e.amount), payer:index(e.payer,len), members};
 }
 function payment(v:unknown,len:number):Payment {
   check(v && typeof v==="object");
@@ -89,7 +92,9 @@ export async function execute(db:D1Database, uid:string|null, input:Input) {
       people:b.people.map(p=>({joined:!!p.uid,expires:admin?p.expires:undefined})),
       expenses:b.expenses.map(visible),paid:b.paid.map(visible)};
   }
-  if(!joining && row.version!==input.version) conflict();
+  // Offline additions use stable participant indexes. Never rebase edits or payments.
+  const append=action==="append";
+  if(!joining && !append && row.version!==input.version) conflict();
   let code:string|undefined;
   if(joining) {
     check(me<0,"Bạn đã tham gia nhóm này.");
@@ -97,6 +102,15 @@ export async function execute(db:D1Database, uid:string|null, input:Input) {
     check(person && !person.uid && person.expires && person.expires>now,"Lời mời đã hết hạn, đã dùng hoặc bị thu hồi.");
     person.uid=uid;
     delete person.invite; delete person.expires;
+  } else if(append) {
+    if(input.account!==uid || input.me!==me) deny();
+    const token=input.token;
+    check(typeof token==="string" && /^[0-9a-f-]{36}$/.test(token));
+    if(b.expenses.some(e=>e.id===token) || b.removed?.includes(token))
+      return {id,duplicate:true};
+    const at=input.at;
+    check(typeof at==="number" && Number.isSafeInteger(at) && at>0 && at<=now+86400000);
+    b.expenses.push({...expense(input,names.length),id:token,at,by:uid});
   } else if(action==="expense") {
     const e=expense(input,names.length);
     if(input.entry!==undefined) {
@@ -114,6 +128,7 @@ export async function execute(db:D1Database, uid:string|null, input:Input) {
     const list=input.kind==="paid"?b.paid:b.expenses;
     const i=list.findIndex(e=>e.id===input.entry);
     if(i<0 || (!admin && list[i].by!==uid)) deny();
+    if(input.kind!=="paid") (b.removed??=[]).push(list[i].id);
     list.splice(i,1);
   } else {
     if(!admin) deny();

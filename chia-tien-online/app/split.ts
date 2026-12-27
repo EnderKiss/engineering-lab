@@ -1,4 +1,4 @@
-export type Expense = { title:string; payer:number; members:number[]; amount:number };
+export type Expense = { category?:string; title:string; payer:number; members:number[]; amount:number };
 export type Payment = { from:number; to:number; amount:number };
 export function settle(names:string[], expenses:Expense[], paid:Payment[] = []) {
   const balances = names.map(() => 0);

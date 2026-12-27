@@ -8,7 +8,7 @@ Four JavaScript and TypeScript projects, including two collaborative apps with C
 
 [Chia Tiền Online](https://chia-tien-enderkiss.stellarpear256.chatgpt.site/) · [Online source and setup](chia-tien-online/)
 
-Manage multiple shared ledgers, invite participants with expiring single-use links and synchronize balances on different devices. A server-side version check rejects concurrent writes. Export a JSON file from the original browser and import it as a new group after signing in.
+Manage multiple shared ledgers, invite participants with expiring single-use links and synchronize balances on different devices. Live updates use Server-Sent Events with a polling fallback. Opt in on a trusted device to queue expenses offline. Review spending by month, category and member or generate a VietQR locally for a proposed repayment. A server-side version check rejects stale edits. Export a JSON file from the original browser and import it as a new group after signing in.
 
 [Use the offline edition](https://enderkiss.github.io/engineering-lab/chia-tien/) · [Settlement code](docs/chia-tien/split.js)
 

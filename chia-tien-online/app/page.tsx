@@ -1,15 +1,15 @@
 import { getChatGPTUser,chatGPTSignInPath,chatGPTSignOutPath } from "./chatgpt-auth";
-import { Workspace, RememberInvite } from "./workspace";
+import { Workspace, RememberInvite, SignOut } from "./workspace";
 export const dynamic="force-dynamic";
 
 export default async function Page(){
   const user=await getChatGPTUser();
   return <>
     <nav><div className="brand"><i>↗</i>Chia Tiền</div>
-      {user ? <div className="line"><small>{user.email}</small><a href={chatGPTSignOutPath("/")} target="_top">Đăng xuất</a></div> :
+      {user ? <div className="line"><small>{user.email}</small><SignOut href={chatGPTSignOutPath("/")} account={user.userId}/></div> :
         <a href="https://enderkiss.github.io/engineering-lab/chia-tien/">Dùng bản trên máy ↗</a>}
     </nav>
-    {user ? <Workspace/> : <main className="hero">
+    {user ? <Workspace account={user.userId}/> : <main className="hero">
       <div><span className="eyebrow">SỔ CHI TIÊU NHÓM</span>
         <h1>Đi chơi cùng nhau.<br/><em>Chia tiền rõ ràng.</em></h1>
         <p>Ghi lại ai đã trả, chia từng khoản cho đúng người và xem số tiền còn phải chuyển. Cả nhóm dùng chung một sổ trên điện thoại và máy tính.</p>

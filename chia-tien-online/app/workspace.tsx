@@ -1,5 +1,7 @@
 "use client";
 import { useEffect,useRef,useState,type FormEvent } from "react";
+import { categories } from "./stats";
+import { Dashboard,TransferQR } from "./tools";
 import { settle,csv,type Expense,type Payment } from "./split";
 type Entry={id:string; editable:boolean; at:number};
 type Group={id:string;title:string;version:number;updated:number};
@@ -45,7 +47,57 @@ async function copy(text:string){
   catch {prompt("Sao chép nội dung",text);return false;}
 }
 
-export function Workspace(){
+const pendingKey="ct.pending.";
+function pending(account:string){
+  return Object.keys(localStorage).filter(k=>k.startsWith(pendingKey))
+    .map(k=>JSON.parse(localStorage.getItem(k)||"null"))
+    .filter(v=>v && v.account===account).sort((a,b)=>a.at-b.at);
+}
+function purge(){
+  for(const k of Object.keys(localStorage))
+    if(k.startsWith(pendingKey)||k==="ct.snapshot"||k==="ct.owner")localStorage.removeItem(k);
+}
+export function SignOut({href,account}:{href:string;account:string}){
+  return <a href={href} target="_top" onClick={e=>{
+    if(pending(account).length && !confirm("Đăng xuất sẽ xóa các khoản chưa gửi trên máy. Tiếp tục?")){e.preventDefault();return;}
+    purge();
+  }}>Đăng xuất</a>;
+}
+
+export function Workspace({account}:{account:string}){
+  const [trusted,trust]=useState(false),[live,connected]=useState(false);
+  const [waiting,count]=useState(0);
+  const flushing=useRef(false);
+  async function enable(){
+    if(trusted){
+      if(!confirm("Xóa bản lưu và mọi khoản chờ gửi trên thiết bị này?"))return;
+      purge();trust(false);count(0);return;
+    }
+    if(!confirm("Chỉ bật trên máy riêng. Người sử dụng thiết bị có thể xem sổ gần nhất khi mất mạng. Bản lưu còn trên máy cho đến khi đăng xuất hoặc tắt ngoại tuyến."))return;
+    try{
+      await navigator.serviceWorker.register("/sw.js");
+      await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(reject,12000))]);
+      localStorage.setItem("ct.owner",account);trust(true);
+    }catch{fail("Không thể chuẩn bị trang ngoại tuyến. Kiểm tra quyền lưu trữ của trình duyệt.");}
+  }
+  async function flush(){
+    if(flushing.current || !navigator.onLine || localStorage.getItem("ct.owner")!==account)return;
+    flushing.current=true;
+    try{
+      for(const row of pending(account)){
+        try{
+          await api("append",row);
+          localStorage.removeItem(pendingKey+row.token);
+        }catch(e){
+          if((e as {status?:number}).status===403){
+            localStorage.removeItem("ct.snapshot");
+            fail("Quyền nhóm đã thay đổi. Khoản chờ chưa gửi được.");
+          }else if((e as {status?:number}).status===400)fail((e as Error).message);
+        }
+      }
+      count(pending(account).length);
+    }finally{flushing.current=false;}
+  }
   const [groups,setGroups]=useState<Group[]>([]);
   const [book,setBook]=useState<Book|null>(null);
   const [page,view]=useState("loading");
@@ -55,6 +107,13 @@ export function Workspace(){
   const [last,checked]=useState("");
   const [offline,setOffline]=useState(false);
   const [imported,setImport]=useState<Import|null>(null);
+  useEffect(()=>{
+    if(!trusted || localStorage.getItem("ct.owner")!==account)return;
+    try{
+      if(book)localStorage.setItem("ct.snapshot",JSON.stringify({account,book,categories,time:Date.now()}));
+      else if(page!=="loading")localStorage.removeItem("ct.snapshot");
+    }catch{fail("Không đủ chỗ lưu sổ ngoại tuyến trên thiết bị.");}
+  },[trusted,book,account]);
   const editing=useRef(false);
   function draft(v:boolean){
     if(v && !editing.current && !writing.current) serial.current++;
@@ -67,9 +126,14 @@ export function Workspace(){
   async function sync(target?:string,force=false){
     const n=++serial.current;
     try {
+      await flush();
       const {groups}=await api<{groups:Group[]}>("list");
       if(n!==serial.current) return;
       setGroups(groups);
+      if(localStorage.getItem("ct.owner")===account){
+        const cached=JSON.parse(localStorage.getItem("ct.snapshot")||"null");
+        if(cached && !groups.some(g=>g.id===cached.book.id))localStorage.removeItem("ct.snapshot");
+      }
       const old=current.current;
       const selected=groups.find(g=>g.id===(target||old?.id))||groups[0];
       if(!selected){
@@ -97,6 +161,9 @@ export function Workspace(){
     }
   }
   useEffect(()=>{
+    const saved=localStorage.getItem("ct.owner");
+    if(saved && saved!==account)purge();
+    trust(saved===account);
     const pending=remember();
     if(pending){setCode(pending);view("join");}
     void sync();
@@ -105,14 +172,50 @@ export function Workspace(){
   useEffect(()=>{
     const refresh=()=>{if(!document.hidden && !writing.current) void sync();};
     const timer=setInterval(refresh,15000);
+    const lost=()=>{setOffline(true);connected(false);};
+    const storage=(e:StorageEvent)=>{if(e.key==="ct.owner"||e.key===null)location.reload();};
+    window.addEventListener("storage",storage);
+    window.addEventListener("offline",lost);
     window.addEventListener("online",refresh);
     document.addEventListener("visibilitychange",refresh);
-    return ()=>{clearInterval(timer);window.removeEventListener("online",refresh);document.removeEventListener("visibilitychange",refresh);};
+    return ()=>{clearInterval(timer);window.removeEventListener("storage",storage);window.removeEventListener("offline",lost);window.removeEventListener("online",refresh);document.removeEventListener("visibilitychange",refresh);};
   },[]);
+  useEffect(()=>{
+    if(!book?.id || !window.EventSource)return;
+    const id=book.id;
+    let events:EventSource|undefined;
+    function start(){
+      events?.close();connected(false);
+      if(document.hidden || !navigator.onLine)return;
+      events=new EventSource("/api/live?id="+encodeURIComponent(id));
+      events.onmessage=e=>{
+        connected(true);
+        if(!writing.current && (e.data==="revoked"||Number(e.data)!==current.current?.version)) void sync();
+      };
+      events.onerror=()=>connected(false);
+    }
+    start();
+    document.addEventListener("visibilitychange",start);
+    window.addEventListener("online",start);
+    return ()=>{events?.close();document.removeEventListener("visibilitychange",start);window.removeEventListener("online",start);};
+  },[book?.id]);
   const save:Save=async(action,data)=>{
     if(writing.current)return false;
     writing.current=true;lock(true);fail("");serial.current++;
     try{
+      if(action==="expense" && !data.entry && book && trusted && localStorage.getItem("ct.owner")===account){
+        const row={...data,account,id:book.id,me:book.me,token:crypto.randomUUID(),at:Date.now()};
+        if(!String(data.title).trim() || !Array.isArray(data.members)||!data.members.length)throw Error("Nhập nội dung và chọn người cùng chia.");
+        localStorage.setItem(pendingKey+row.token,JSON.stringify(row));
+        count(pending(account).length);
+        draft(false);
+        if(navigator.onLine)await sync(book.id,true);
+        if(localStorage.getItem(pendingKey+row.token)){
+          setOffline(!navigator.onLine);
+          location.assign("/offline.html");
+        }
+        return true;
+      }
       const result=await api<{id:string;code?:string}>(action,{id:book?.id,version:book?.version,...data});
       if(action==="join")clearInvite();
       if(action==="create")setImport(null);
@@ -151,9 +254,15 @@ export function Workspace(){
         </select>
         <div className="line">
           <button aria-pressed={page==="book"} onClick={()=>navigate("book")}>Chi tiêu</button>
+          <button aria-pressed={page==="stats"} onClick={()=>navigate("stats")}>Thống kê</button>
           <button aria-pressed={page==="members"} onClick={()=>navigate("members")}>Thành viên ({book.names.length})</button>
         </div>
-        <button className="quiet" onClick={()=>{fail("");void sync()}}>{busy?"Đang lưu…":offline?"Mất kết nối": "↻ Đồng bộ "+last}</button>
+        <button className="quiet" onClick={()=>{fail("");void sync()}}>{busy?"Đang lưu…":offline?"Mất kết nối":live?"● Trực tiếp":"↻ Đồng bộ "+last}</button>
+      </div>}
+      {book && <div className="line storage">
+        <button onClick={enable}>{trusted?"Tắt ngoại tuyến":"Bật ngoại tuyến"}</button>
+        {trusted&&<a href="/offline.html">Sổ trên máy · {waiting} chờ gửi</a>}
+        <small>{offline?"Mất mạng · Chỉ thêm khoản chi mới khi đã bật ngoại tuyến.":"Cập nhật lúc "+last}</small>
       </div>}
       {page==="loading"?<p>Đang tải sổ nhóm…</p>:page==="join"?
         <section className="compact">
@@ -195,10 +304,10 @@ export function Workspace(){
               }catch{fail("Tệp không hợp lệ hoặc lớn hơn 800 KB.");}
             }}/>
           </details>
-        </section>:book && page==="members"?<Members key={book.id} book={book} save={save} link={link}/>:
+        </section>:book && page==="stats"?<Dashboard key={book.id} book={book}/>:book && page==="members"?<Members key={book.id} book={book} save={save} link={link}/>:
           book?<Ledger key={book.id+"-"+book.version} book={book} save={save} mark={draft}/>:null}
     </fieldset>
-    <footer>Đồng bộ mỗi 15 giây khi mở trang. Cần kết nối mạng để lưu. Ứng dụng chỉ ghi nhận, không thực hiện chuyển tiền.</footer>
+    <footer>Theo dõi thay đổi trực tiếp, kiểm tra dự phòng mỗi 15 giây. Khi ngoại tuyến chỉ thêm được khoản mới. Ứng dụng chỉ ghi nhận, không thực hiện chuyển tiền.</footer>
   </main>;
 }
 
@@ -248,6 +357,7 @@ function Ledger({book:b,save,mark}:{book:Book;save:Save;mark:(v:boolean)=>void})
           {!transfers.length && <p>{total?"Đã cân bằng.":"Chưa có khoản cần chuyển."}</p>}
           {transfers.map(t=><div className="transfer" key={t.from+"-"+t.to}>
             <b>{describe(t)}</b>
+            <TransferQR who={names[t.to]} max={t.amount}/>
             {(b.owner===b.me||t.from===b.me) && <form className="line" onChange={()=>mark(true)} onSubmit={e=>{
               const f=form(e);void save("pay",{...t,amount:Number(f.get("amount"))});
             }}>
@@ -262,10 +372,11 @@ function Ledger({book:b,save,mark}:{book:Book;save:Save;mark:(v:boolean)=>void})
       <section id="entry"><h2>{edit?"Sửa khoản chi":"Thêm khoản chi"}</h2>
         <form key={edit?.id||"new"} onChange={()=>mark(true)} onSubmit={e=>{
           const f=form(e);
-          void save("expense",{entry:edit?.id,title:f.get("title"),amount:Number(f.get("amount")),payer:Number(f.get("payer")),members:f.getAll("member").map(Number)});
+          void save("expense",{entry:edit?.id,title:f.get("title"),category:f.get("category"),amount:Number(f.get("amount")),payer:Number(f.get("payer")),members:f.getAll("member").map(Number)});
         }}>
           <label>Nội dung<input name="title" placeholder="Ví dụ: Ăn tối" maxLength={80} required defaultValue={edit?.title}/></label>
           <label>Số tiền (đồng)<input name="amount" required type="number" inputMode="numeric" min="1" max="99999999999" placeholder="250000" defaultValue={edit?.amount}/></label>
+          <label>Danh mục<select name="category" defaultValue={edit?.category||"Khác"}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>
           <label>Người đã trả<select name="payer" defaultValue={edit?.payer??b.me}>{names.map((n,i)=><option key={i} value={i}>{n}</option>)}</select></label>
           <b>Chia đều cho</b><div className="line chips">{names.map((n,i)=><label key={i}>
             <input name="member" value={i} type="checkbox" defaultChecked={edit?edit.members.includes(i):true}/>{n}
@@ -282,7 +393,7 @@ function Ledger({book:b,save,mark}:{book:Book;save:Save;mark:(v:boolean)=>void})
       <section><h2>Lịch sử chi tiêu</h2>
         {![...expenses,...paid].length && <p>Thêm khoản đầu tiên để bắt đầu chia tiền.</p>}
         {expenses.slice().reverse().map(e=><div key={e.id} className="row">
-          <span><b>{e.title} · {money(e.amount)}</b><small>{names[e.payer]} trả cho {e.members.map(i=>names[i]).join(", ")}</small></span>
+          <span><b>{e.title} · {money(e.amount)}</b><small>{e.category||"Khác"} · {names[e.payer]} trả cho {e.members.map(i=>names[i]).join(", ")}</small></span>
           {e.editable&&<><button onClick={()=>{choose(e);mark(true);document.querySelector("#entry")?.scrollIntoView()}}>Sửa</button>
           <button onClick={()=>{if(confirm("Xóa "+e.title+"?"))void save("remove",{kind:"expense",entry:e.id})}}>Xóa</button></>}
         </div>)}

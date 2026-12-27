@@ -1,0 +1,19 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chia Tiền · Ngoại tuyến</title><link rel="stylesheet" href="/offline.css">
+<main><a href="/">↗ Trở lại sổ và đồng bộ</a>
+<h1>Chia Tiền · Ngoại tuyến</h1>
+<p id="status" role="status">Chưa có sổ lưu trên máy. Hãy mở sổ khi có mạng và bật chế độ ngoại tuyến.</p>
+<div id="content" hidden>
+<h2 id="name"></h2><div id="sum"></div>
+<p>Khoản mới nằm trên máy cho đến khi bạn mở lại bản online bằng đúng tài khoản.</p>
+<form>
+<label>Nội dung<input required name="title" maxlength="80"></label>
+<label>Số tiền (đồng)<input type="number" name="amount" required min="1" max="99999999999"></label>
+<label>Danh mục<select name="category"></select></label>
+<label>Người trả<select name="payer"></select></label>
+<fieldset><legend>Chia đều cho</legend></fieldset>
+<button>Lưu trên máy</button>
+</form>
+<h2>Các khoản chi</h2><div id="history"></div>
+</div>
+</main><script src="/offline.js"></script></html>
