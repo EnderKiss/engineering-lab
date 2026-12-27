@@ -1,70 +1,114 @@
 <!doctype html>
-<html lang="en">
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Engineering Lab | EnderKiss</title>
-  <link rel="stylesheet" href="style.css" />
-  <main>
-    <h1>Engineering Lab</h1>
-    <div
-      class="stats"
-      style="
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-      "
-    >
-      <section class="panel" lang="vi">
-        <h2>Chia Tiền</h2>
-        <p>
-          Theo dõi chi tiêu trực tiếp, thêm khoản offline, xem thống kê nhóm và tạo VietQR.
-        </p>
-        <br /><a href="https://chia-tien-enderkiss.stellarpear256.chatgpt.site/" style="color: #076c59; font-weight: bold"
-          >Đăng nhập →</a> · <a href="chia-tien/">Bản trên máy</a
-        >
-      </section>
-      <section class="panel" lang="vi">
-        <h2>Gọn Ảnh</h2>
-        <p>
-          Cắt ảnh theo tỷ lệ, nén theo giới hạn KB và so sánh trước khi tải ZIP.
-        </p>
-        <br /><a href="gon-anh/" style="color: #5740bc; font-weight: bold"
-          >Nén ảnh ngay →</a
-        >
-      </section>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Trần Trung Hiếu · Web Developer · EnderKiss</title>
+  <meta name="description" content="Portfolio lập trình web của Trần Trung Hiếu (EnderKiss). Dùng thử Deskflow, Chia Tiền, Gọn Ảnh và RouteLab, xem mã nguồn và kiểm thử.">
+  <meta property="og:title" content="Trần Trung Hiếu · Web Developer">
+  <meta property="og:description" content="Deskflow, Chia Tiền, Gọn Ảnh &amp; RouteLab · Demo &amp; GitHub">
+  <meta property="og:image" content="https://enderkiss.github.io/engineering-lab/portfolio.png">
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="portfolio.css">
+  <script src="portfolio.js" defer></script>
+</head>
+<body id="top">
+<header>
+  <a class="logo" href="#top"><img src="mark.svg" width="40" height="40" alt="">EnderKiss</a>
+  <nav>
+    <a href="#projects"><span data-en="Projects">Dự án</span></a>
+    <a href="#about"><span data-en="About">Về tôi</span></a>
+    <a href="https://github.com/EnderKiss">GitHub <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 13 13 3M3 3h10v10"/></svg></a>
+    <button id="language" lang="en" hidden>EN</button>
+  </nav>
+</header>
+<main>
+  <section class="intro">
+    <div>
+      <p class="role">Web Developer</p>
+      <h1>Trần Trung <br>Hiếu<span>.</span></h1>
+      <p class="lead"><span data-en="I build web apps for everyday tasks, from splitting trip expenses to managing IT support requests.">Mình viết ứng dụng web cho những việc thường ngày, từ chia tiền sau chuyến đi đến quản lý yêu cầu hỗ trợ IT.</span></p>
+      <div class="links"><a class="action" href="#projects"><span data-en="View projects">Xem dự án</span> <span aria-hidden="true">↓</span></a>
+      <a href="https://github.com/EnderKiss/engineering-lab"><span data-en="Repository">Kho mã nguồn</span> <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 13 13 3M3 3h10v10"/></svg></a></div>
     </div>
-    <p>
-      Ứng dụng của EnderKiss ·
-      <a href="https://github.com/EnderKiss/engineering-lab"
-        >Source and tests</a
-      >
-    </p>
-    <section class="panel" style="margin-top: 24px">
-      <div class="flex spread">
-        <h2>RouteLab</h2>
-        <a href="routelab/">Try the pathfinding lab →</a>
-      </div>
-      <p>Optimize up to six delivery stops, compare A* with Dijkstra and share your map.</p>
-      <a href="routelab/"
-        ><img
-          style="width: 100%; margin-top: 16px"
-          src="routelab.png"
-          alt="RouteLab showing the explored cells and final route"
-      /></a>
-    </section>
-    <section class="panel" style="margin-top: 24px">
-      <div class="flex spread">
-        <h2>Deskflow</h2>
-        <a href="https://deskflow-enderkiss.stellarpear256.chatgpt.site"
-          >Mở Deskflow</a
-        >
-      </div>
-      <p>
-        Đăng nhập bằng ChatGPT, tạo nhóm, phân quyền và theo dõi yêu cầu IT.
-      </p>
-      <img
-        style="width: 100%; margin-top: 16px"
-        src="deskflow-online.png"
-        alt="Deskflow Online sign-in"
-      />
-    </section>
-  </main>
+    <img src="workbench.svg" width="520" height="350" alt="" fetchpriority="high">
+  </section>
+  <section id="projects">
+    <div class="heading"><h2><span data-en="Selected projects">Dự án chọn lọc</span></h2>
+    <span class="mono">01 — 04</span></div>
+    <div class="projects">
+      <article id="deskflow">
+        <div class="caption"><span>01 / <span data-en="IT service desk">Hỗ trợ IT</span></span><span>React · TypeScript · Cloudflare D1</span></div>
+        <a href="https://deskflow-enderkiss.stellarpear256.chatgpt.site/" class="screen"><img src="queue.png" alt="Deskflow" ></a>
+        <h3>Deskflow</h3>
+        <p><span data-en="Track IT requests from intake to resolution. Technicians can filter the queue to find tickets nearing their deadline.">Theo dõi yêu cầu IT từ lúc tiếp nhận đến khi xử lý xong. Kỹ thuật viên có thể lọc nhanh các phiếu sắp trễ hạn.</span></p>
+        <div class="links">
+          <a class="demo" href="https://deskflow-enderkiss.stellarpear256.chatgpt.site/"><span data-en="Live app">Mở ứng dụng</span> <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 13 13 3M3 3h10v10"/></svg></a>
+          <a href="https://github.com/EnderKiss/engineering-lab/tree/main/deskflow-online"><span data-en="Source">Mã nguồn</span> <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 13 13 3M3 3h10v10"/></svg></a>
+        </div>
+        <details>
+          <summary><span data-en="Engineering notes">Ghi chú kỹ thuật</span></summary>
+          <p><span data-en="A Friday afternoon ticket can be due the following week. Deskflow counts working hours and skips holidays. The server checks team membership and role before returning tickets.">Một phiếu gửi chiều thứ Sáu có thể đến hạn vào tuần sau. Deskflow chỉ tính thời gian trong ca làm việc và bỏ qua ngày nghỉ. Máy chủ kiểm tra vai trò và phạm vi nhóm trước khi trả dữ liệu.</span></p>
+          <a href="https://github.com/EnderKiss/engineering-lab/blob/main/deskflow-online/tests/desk.test.mjs"><span data-en="View tests">Xem kiểm thử</span> <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 13 13 3M3 3h10v10"/></svg></a>
+        </details>
+      </article>
+      <article id="ledger">
+        <div class="caption"><span>02 / <span data-en="Shared expenses">Chi tiêu nhóm</span></span><span>React · TypeScript · SSE</span></div>
+        <a href="https://chia-tien-enderkiss.stellarpear256.chatgpt.site/" class="screen"><img src="ledger.png" alt="Chia Tiền" ></a>
+        <h3>Chia Tiền</h3>
+        <p><span data-en="Record expenses offline, see who owes whom and generate a VietQR code for each repayment.">Ghi chi phí ngay cả khi mất mạng, xem ai cần trả cho ai và tạo VietQR cho từng khoản.</span></p>
+        <div class="links">
+          <a class="demo" href="https://chia-tien-enderkiss.stellarpear256.chatgpt.site/"><span data-en="Live app">Mở ứng dụng</span> <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 13 13 3M3 3h10v10"/></svg></a>
+          <a href="https://github.com/EnderKiss/engineering-lab/tree/main/chia-tien-online"><span data-en="Source">Mã nguồn</span> <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 13 13 3M3 3h10v10"/></svg></a>
+          <a href="chia-tien/"><span data-en="Offline edition">Bản offline</span></a>
+        </div>
+        <details>
+          <summary><span data-en="Engineering notes">Ghi chú kỹ thuật</span></summary>
+          <p><span data-en="The server checks versions to prevent two edits from overwriting each other. Devices receive updates over Server-Sent Events and fall back to polling when the stream drops.">Khi hai người cùng sửa một khoản chi, máy chủ kiểm tra phiên bản để tránh ghi đè. Các thiết bị nhận cập nhật qua Server-Sent Events và chuyển sang kiểm tra định kỳ nếu mất kết nối trực tiếp.</span></p>
+          <a href="https://github.com/EnderKiss/engineering-lab/blob/main/chia-tien-online/tests/groups.test.mjs"><span data-en="View tests">Xem kiểm thử</span> <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 13 13 3M3 3h10v10"/></svg></a>
+        </details>
+      </article>
+      <article id="gon-anh">
+        <div class="caption"><span>03 / <span data-en="Image processing">Xử lý ảnh</span></span><span>JavaScript · Canvas · ZIP</span></div>
+        <a href="gon-anh/" class="screen"><img src="gon-anh.png" alt="Gọn Ảnh" loading="lazy"></a>
+        <h3>Gọn Ảnh</h3>
+        <p><span data-en="Compress up to 20 images to a form’s file size limit. Compare the results before downloading, all on your device.">Nén tối đa 20 ảnh theo giới hạn KB của biểu mẫu. Ảnh được xử lý ngay trên máy, có thể so sánh trước khi tải.</span></p>
+        <div class="links">
+          <a class="demo" href="gon-anh/"><span data-en="Live app">Mở ứng dụng</span> <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 13 13 3M3 3h10v10"/></svg></a>
+          <a href="https://github.com/EnderKiss/engineering-lab/tree/main/docs/gon-anh"><span data-en="Source">Mã nguồn</span> <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 13 13 3M3 3h10v10"/></svg></a>
+        </div>
+        <details>
+          <summary><span data-en="Engineering notes">Ghi chú kỹ thuật</span></summary>
+          <p><span data-en="The encoder searches for a suitable quality level before shrinking image dimensions. Stopping a batch preserves completed downloads.">Để giữ chi tiết, bộ nén tìm mức chất lượng phù hợp trước khi giảm kích thước ảnh. Nếu dừng giữa chừng, bạn vẫn tải được những tệp đã nén xong.</span></p>
+          <a href="https://github.com/EnderKiss/engineering-lab/blob/main/tests/tools.test.js"><span data-en="View tests">Xem kiểm thử</span> <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 13 13 3M3 3h10v10"/></svg></a>
+        </details>
+      </article>
+      <article id="routelab">
+        <div class="caption"><span>04 / <span data-en="Algorithms">Thuật toán</span></span><span>JavaScript · A* · Dijkstra</span></div>
+        <a href="routelab/" class="screen"><img src="routelab.png" alt="RouteLab" loading="lazy"></a>
+        <h3>RouteLab</h3>
+        <p><span data-en="Draw obstacles, add up to six stops and compare how many cells each algorithm explores.">Vẽ chướng ngại vật, đặt tối đa sáu điểm dừng và so sánh số ô mà hai thuật toán cần duyệt để tìm đường.</span></p>
+        <div class="links">
+          <a class="demo" href="routelab/"><span data-en="Live app">Mở ứng dụng</span> <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 13 13 3M3 3h10v10"/></svg></a>
+          <a href="https://github.com/EnderKiss/engineering-lab/tree/main/docs/routelab"><span data-en="Source">Mã nguồn</span> <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 13 13 3M3 3h10v10"/></svg></a>
+        </div>
+        <details>
+          <summary><span data-en="Engineering notes">Ghi chú kỹ thuật</span></summary>
+          <p><span data-en="Entering sand costs more than leaving it. RouteLab caches each direction separately and uses dynamic programming to find the lowest-cost stop order.">Chi phí đi vào một ô cát khác chi phí đi ra. RouteLab lưu riêng kết quả theo từng chiều, rồi dùng quy hoạch động để chọn thứ tự ghé các điểm có tổng chi phí thấp nhất.</span></p>
+          <a href="https://github.com/EnderKiss/engineering-lab/blob/main/tests/upgrades.test.js"><span data-en="View tests">Xem kiểm thử</span> <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 13 13 3M3 3h10v10"/></svg></a>
+        </details>
+      </article>
+    </div>
+  </section>
+  <section id="about">
+    <h2><span data-en="About me">Về tôi</span></h2>
+    <div>
+      <p><span data-en="I’m Hiếu, also known as EnderKiss on GitHub. I’m interested in what happens when everyday workflows break. If a connection drops mid-expense, how do we keep everyone’s balance correct when the device reconnects?">Mình là Hiếu, trên GitHub là EnderKiss. Mình quan tâm đến những gì xảy ra khi thao tác quen thuộc gặp trục trặc. Nếu mất mạng giữa lúc ghi một khoản chi, làm sao để cả nhóm vẫn có số liệu đúng khi kết nối trở lại?</span></p>
+      <p><span data-en="These four projects explore questions like this with JavaScript, TypeScript, React and SQL. I use AI to assist development and publish the code and tests so you can see how each app works.">Bốn dự án này là nơi mình thử các cách giải quyết bằng JavaScript, TypeScript, React và SQL. Mình dùng AI hỗ trợ phát triển và công khai mã nguồn cùng các bài kiểm thử để bạn có thể xem cách từng ứng dụng hoạt động.</span></p>
+      <div class="links"><a class="action" href="https://github.com/EnderKiss">@EnderKiss <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 13 13 3M3 3h10v10"/></svg></a><a href="https://github.com/EnderKiss/engineering-lab/actions/workflows/test.yml"><span data-en="CI results">Kết quả CI</span> <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 13 13 3M3 3h10v10"/></svg></a></div>
+    </div>
+  </section>
+</main>
+<footer><b>Trần Trung Hiếu</b><a href="#top"><span data-en="Back to top">Về đầu trang</span> ↑</a></footer>
+</body>
 </html>

@@ -6,6 +6,15 @@ const files = [
   "deskflow/app.js",
   "style.css",
   "index.html",
+  "portfolio.css",
+  "portfolio.js",
+  "workbench.svg",
+  "mark.svg",
+  "queue.png",
+  "ledger.png",
+  "gon-anh.png",
+  "be-regular.ttf",
+  "be-bold.ttf",
   "tools.css",
   "deskflow.png",
   "deskflow-online.png",
@@ -35,7 +44,7 @@ export function server(store) {
         .end(JSON.stringify(data));
     try {
       const path =
-        req.url === "/"
+        req.url.split("?")[0] === "/"
           ? "index.html"
           : req.url.split("?")[0].slice(1).replace(/\/$/, "/index.html");
       if (req.method === "GET" && files.includes(path)) {
@@ -44,6 +53,8 @@ export function server(store) {
           js: "text/javascript",
           css: "text/css",
           png: "image/png",
+          svg: "image/svg+xml",
+          ttf: "font/ttf",
         }[path.split(".").pop()];
         return res
           .writeHead(200, { "Content-Type": mime + "; charset=utf-8" })

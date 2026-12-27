@@ -1,0 +1,100 @@
+@font-face{font-family:Be;src:url(be-regular.ttf);font-display:swap}
+@font-face{font-family:Be;src:url(be-bold.ttf);font-weight:700;font-display:swap}
+:root{--paper:#faf8f1;--ink:#192225;--accent:#ff542a;--line:#c9c9bf}
+*{box-sizing:border-box}
+body{width:min(1180px,90%);margin:auto;color:var(--ink);background:var(--paper);font:16px/1.65 Be,Arial,sans-serif}
+a,button{color:inherit;font:inherit;font-weight:bold;text-decoration:none;cursor:pointer}
+a,header,nav,.links,.heading,.caption,footer{display:flex;align-items:center}
+a{gap:8px;width:fit-content}
+header,footer,.heading,.caption{justify-content:space-between}
+header{padding:21px 0;border-bottom:1px solid var(--line)}
+.logo{font-size:21px;letter-spacing:-1px;gap:12px}
+nav{gap:36px;font-size:15px}
+button{border:1px solid;border-radius:5px;background:none;font:700 15px/1 monospace;padding:11px}
+a:hover,button:hover,summary:hover{color:#ba3513}
+:focus-visible{outline:3px solid #226bd6;outline-offset:4px}
+.intro{display:grid;grid-template-columns:1.15fr 1fr;align-items:center;gap:2%;padding:clamp(44px,5vw,78px) 0}
+.intro img{width:100%;height:auto}
+h1,h2,h3,p{margin:0}
+.role,.mono,.caption{font:600 14px/1.5 Consolas,monospace}
+.role{text-transform:uppercase;letter-spacing:.1em;display:flex;align-items:center;gap:12px}
+.role:before{content:"";width:32px;height:3px;background:var(--accent)}
+h1{margin:16px 0 20px;font-size:clamp(60px,7.95vw,105px);letter-spacing:-.078em;line-height:1.04}
+h1 span{color:var(--accent)}
+.lead{max-width:520px;font-size:clamp(17px,1.45vw,20px);color:#42494a;text-wrap:pretty}
+.links{gap:16px 26px;flex-wrap:wrap;margin-top:25px;font-size:15px}
+.action{background:var(--ink);color:white;padding:13px 20px;border-radius:6px;gap:18px}
+.action:hover{background:#b33212;color:white}
+.action span[aria-hidden]{font:22px/1 Arial}
+.heading,#about,footer{border-top:2px solid}
+.heading{padding:30px 0}
+h2,h3{line-height:1.25;font-size:clamp(30px,3.1vw,44px);letter-spacing:-.055em}
+.mono{letter-spacing:.08em}
+.projects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:54px 36px;align-items:start}
+.caption{margin-bottom:12px;color:#4e5756;gap:6px 12px;flex-wrap:wrap}
+.caption>span:first-child{color:var(--ink)}
+.screen{width:100%;aspect-ratio:1.7;overflow:hidden;display:block;padding:6% 6% 0;border-radius:10px;background:#b8cdf3}
+#ledger .screen{background:#acd5bb}
+#gon-anh .screen{background:#f5cb9c}
+#routelab .screen{background:#adabd1}
+.screen img{width:100%;display:block;border-radius:5px 5px 0 0;box-shadow:0 4px 22px #14182226}
+h3{font-size:32px;margin:22px 0 8px}
+article p{color:#434b4d;text-wrap:pretty}
+article .links{margin:18px 0;gap:10px 22px}
+.demo{color:#af3010;border-bottom:1px solid}
+details{border-block:1px solid var(--line);padding:0 1px 14px;font-size:15px}
+details:not([open]){padding-bottom:0}
+summary{display:flex;align-items:center;justify-content:space-between;font-weight:bold;cursor:pointer;min-height:52px}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font-size:22px}
+[open] summary:after{content:"−"}
+details a{margin-top:12px}
+#about{display:grid;grid-template-columns:1fr 2fr;gap:32px;padding:48px 0 72px;margin-top:72px;font-size:18px}
+#about p+p{margin-top:16px}
+footer{padding:24px 0;font-size:14px}
+@media(prefers-reduced-motion:no-preference){
+  html{scroll-behavior:smooth}
+  .screen img{transition:transform .24s}
+  .screen:hover img{transform:translateY(-6px)}
+}
+@media(max-width:900px){
+  nav{gap:20px}
+  .projects{gap:36px 20px}
+  .caption{display:block}
+  .caption>span{display:block}
+  .links{gap:12px 18px}
+}
+@media(max-width:720px){
+  body{width:90%}
+  header{padding:14px 0}
+  .logo{font-size:18px;gap:6px}
+  .logo img{width:33px;height:33px}
+  nav{font-size:14px;gap:16px}
+  nav a[href="#projects"]{display:none}
+  .intro,.projects,#about{grid-template-columns:100%}
+  .intro{padding:36px 0 20px;gap:20px}
+  .intro img{width:min(85%,340px);justify-self:center}
+  h1{font-size:clamp(48px,14.5vw,82px)}
+  .lead,#about{font-size:16px}
+  .action{padding:12px 16px;gap:10px}
+  .heading{padding:20px 0}
+  h2,h3{font-size:27px}
+  #about{margin-top:42px;padding:32px 0;gap:16px}
+  .links,article .links{font-size:14px;gap:14px}
+  .caption,.mono{font-size:13px}
+  .caption{display:flex}
+}
+@media(max-width:410px){
+  nav a[href="#about"]{display:none}
+  .caption{display:block}
+  .mono{letter-spacing:0}
+}
+@media print{
+  nav,.intro img,.screen,footer,details,.action[href="#projects"]{display:none}
+  .intro,#about{display:block;padding:12px 0;margin:0}
+  h1{font-size:36px}
+  h1 br{display:none}
+  body{width:100%;font-size:11pt;background:white}
+  .projects{gap:12px}
+  article{break-inside:avoid}
+}
