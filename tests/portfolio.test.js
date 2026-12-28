@@ -18,7 +18,12 @@ test("portfolio on either language URL serves all eight projects and assets", as
   assert.ok(page.includes("mailto:enderkissv2@gmail.com"));
   assert.ok(page.includes("<b>955</b>"));
   assert.ok(page.includes("Hanoi University of Industry"));
-  assert.ok(page.includes("https://enderkiss.github.io/engineering-lab/"));
+  assert.ok(page.includes("https://trunghieutran.cv/"));
+  assert.match(page, /Web Developer Intern/);
+  assert.match(page, /500 generated expense sets/);
+  assert.match(page, /300 generated 6 × 6 maps/);
+  assert.ok(page.includes('id="download" href="Tran-Trung-Hieu-VI.pdf"'));
+
   for (const lang of ["VI", "EN"]) {
     const pdf = await fetch(base + "Tran-Trung-Hieu-" + lang + ".pdf");
     assert.match(pdf.headers.get("content-type"), /^application\/pdf/);
