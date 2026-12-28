@@ -15,7 +15,7 @@ a:hover,button:hover,summary:hover{color:#ba3513}
 :focus-visible{outline:3px solid #226bd6;outline-offset:4px}
 
 .intro{display:grid;grid-template-columns:1.55fr 1fr;align-items:center;gap:3%;padding:48px 0}
-.intro img{width:100%;height:auto}
+.intro img{width:min(78%,290px);height:auto;justify-self:center;border-radius:12px;box-shadow:9px 9px 0 #eddbbd}
 h1,h2,h3,p{margin:0}
 .role,.mono,.caption{font:600 14px/1.5 Consolas,monospace}
 .role{text-transform:uppercase;letter-spacing:.07em;display:flex;align-items:center;gap:10px}
@@ -94,7 +94,13 @@ footer>a{flex:none}
   nav a[href^="https"],nav a[href="#about"]{display:none}
   .intro,.projects,.extras,#about{grid-template-columns:100%;gap:22px}
   .intro{padding:30px 0 20px}
-  .intro img{width:min(70%,275px);justify-self:center}
+  .intro{grid-template-columns:minmax(0,1fr) clamp(88px,23vw,132px);gap:14px 8px}
+  .intro>div{display:contents}
+  .intro img{grid-area:1/2/3/3;width:100%;box-shadow:4px 4px 0 #eddbbd;border-radius:7px}
+  .intro .lead,.intro .contact,.intro .links{grid-column:1/-1;margin-top:4px}
+  .intro .role{align-self:end;letter-spacing:0}
+  .intro .role:before{display:none}
+  .intro h1{margin:0;align-self:start;font-size:clamp(30px,8.7vw,54px);text-wrap:balance}
   h1{font-size:clamp(32px,10.1vw,64px)}
   .role{font-size:12px;letter-spacing:.025em}
   .role:before{width:18px}
@@ -121,12 +127,16 @@ footer>a{flex:none}
 }
 @page{size:A4;margin:15mm}
 @media print{
-  header,.intro img,.intro .links,.screen,footer,#games,#more,#gon-anh,.credit,.caption,.ci,.case .links a[href="chia-tien/"]{display:none}
+  header,.intro .links,.screen,footer,#games,#more,#gon-anh,.credit,.caption,.ci,.case .links a[href="chia-tien/"]{display:none}
   body,.lead,#about,article p{width:100%;max-width:none;font:11pt/1.44 Be,sans-serif;background:white;color:#17232b}
   .intro,#about,.projects,.projects article,.case,.heading{display:block;padding:0;border:0}
-  h1{font-size:27pt;letter-spacing:-.04em;margin:2pt 0 6pt}
+  .intro{display:grid;grid-template-columns:1fr 76pt;gap:20pt;align-items:start}
+  .intro>div{display:block}
+  .intro img{grid-area:auto;width:76pt;height:95pt;box-shadow:none;border-radius:3pt}
+  .intro .role{letter-spacing:.07em}
+  .intro h1{font-size:27pt;letter-spacing:-.04em;margin:2pt 0 6pt}
   .role{font-size:10pt}
-  .contact{margin:8pt 0;font-size:10pt;gap:16pt}
+  .intro .contact{margin:7pt 0;font-size:9.5pt;gap:10pt}
   .paper-link{display:block}
   #about h2,h2{font-size:13pt;letter-spacing:-.02em;margin:14pt 0 6pt;color:#942e10;border-bottom:1px solid #859093;padding-bottom:3pt}
   #about>div+div{border:0;padding:0}

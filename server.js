@@ -11,6 +11,7 @@ const files = [
   "Tran-Trung-Hieu-VI.pdf",
   "Tran-Trung-Hieu-EN.pdf",
   "workbench.svg",
+  "tran-trung-hieu.png",
   "mark.svg",
   "queue.png",
   "ledger.png",
