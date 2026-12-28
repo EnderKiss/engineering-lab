@@ -15,7 +15,18 @@ a:hover,button:hover,summary:hover{color:#ba3513}
 :focus-visible{outline:3px solid #226bd6;outline-offset:4px}
 
 .intro{display:grid;grid-template-columns:1.55fr 1fr;align-items:center;gap:3%;padding:48px 0}
-.intro img{width:min(78%,290px);height:auto;justify-self:center;border-radius:12px;box-shadow:9px 9px 0 #eddbbd}
+.intro img{height:auto;justify-self:center}
+.intro .workbench{width:100%}
+@media screen and (min-width:721px){
+  .intro{grid-template-columns:clamp(68px,7.2vw,92px) minmax(0,1.55fr) minmax(0,1.1fr);column-gap:2%}
+  .intro>div{display:contents}
+  .portrait{grid-area:1/1/3/2;width:100%;border-radius:9px;box-shadow:4px 4px 0 #eddbbd}
+  .workbench{grid-area:1/3/6/4}
+  .intro .role{grid-area:1/2;align-self:end}
+  .intro h1{grid-area:2/2;align-self:start;font-size:clamp(36px,5.15vw,68px);margin:8px 0 0}
+  .intro .lead,.intro .contact,.intro .links{grid-column:1/3}
+  .intro .lead{margin-top:22px}
+}
 h1,h2,h3,p{margin:0}
 .role,.mono,.caption{font:600 14px/1.5 Consolas,monospace}
 .role{text-transform:uppercase;letter-spacing:.07em;display:flex;align-items:center;gap:10px}
@@ -96,7 +107,8 @@ footer>a{flex:none}
   .intro{padding:30px 0 20px}
   .intro{grid-template-columns:minmax(0,1fr) clamp(88px,23vw,132px);gap:14px 8px}
   .intro>div{display:contents}
-  .intro img{grid-area:1/2/3/3;width:100%;box-shadow:4px 4px 0 #eddbbd;border-radius:7px}
+  .intro .workbench{grid-column:1/-1;width:min(78%,300px)}
+  .intro .portrait{grid-area:1/2/3/3;width:100%;box-shadow:4px 4px 0 #eddbbd;border-radius:7px}
   .intro .lead,.intro .contact,.intro .links{grid-column:1/-1;margin-top:4px}
   .intro .role{align-self:end;letter-spacing:0}
   .intro .role:before{display:none}
@@ -127,12 +139,12 @@ footer>a{flex:none}
 }
 @page{size:A4;margin:15mm}
 @media print{
-  header,.intro .links,.screen,footer,#games,#more,#gon-anh,.credit,.caption,.ci,.case .links a[href="chia-tien/"]{display:none}
+  header,.intro .workbench,.intro .links,.screen,footer,#games,#more,#gon-anh,.credit,.caption,.ci,.case .links a[href="chia-tien/"]{display:none}
   body,.lead,#about,article p{width:100%;max-width:none;font:11pt/1.44 Be,sans-serif;background:white;color:#17232b}
   .intro,#about,.projects,.projects article,.case,.heading{display:block;padding:0;border:0}
   .intro{display:grid;grid-template-columns:1fr 76pt;gap:20pt;align-items:start}
   .intro>div{display:block}
-  .intro img{grid-area:auto;width:76pt;height:95pt;box-shadow:none;border-radius:3pt}
+  .intro .portrait{grid-area:auto;width:76pt;height:95pt;box-shadow:none;border-radius:3pt}
   .intro .role{letter-spacing:.07em}
   .intro h1{font-size:27pt;letter-spacing:-.04em;margin:2pt 0 6pt}
   .role{font-size:10pt}
