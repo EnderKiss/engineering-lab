@@ -20,6 +20,12 @@ test("portfolio on either language URL serves all eight projects and assets", as
   assert.ok(page.includes("Hanoi University of Industry"));
   assert.ok(page.includes("https://trunghieutran.cv/"));
   assert.ok(page.includes('data-en="IT Intern">Thực tập sinh Công nghệ thông tin</span>'));
+  const intro = page.match(/<p class="lead">(.*?)<\/p>/)[1];
+  assert.match(intro, /user support, software testing or data management/);
+  assert.match(intro, /hỗ trợ người dùng, kiểm thử và quản lý dữ liệu/);
+  for (const [en, vi] of [["Soft skills", "Kỹ năng mềm"], ["Communication", "Giao tiếp"], ["Teamwork", "Làm việc nhóm"], ["Problem solving", "Giải quyết vấn đề"]]) {
+    assert.ok(page.includes(`data-en="${en}">${vi}</span>`));
+  }
   assert.match(page, /500 generated expense sets/);
   assert.match(page, /300 generated 6 × 6 maps/);
   assert.ok(page.includes('id="download" href="Tran-Trung-Hieu-VI.pdf"'));
