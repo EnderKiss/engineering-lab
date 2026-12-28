@@ -19,7 +19,7 @@ test("portfolio on either language URL serves all eight projects and assets", as
   assert.ok(page.includes("<b>955</b>"));
   assert.ok(page.includes("Hanoi University of Industry"));
   assert.ok(page.includes("https://trunghieutran.cv/"));
-  assert.match(page, /Web Developer Intern/);
+  assert.ok(page.includes('data-en="IT Intern">Thực tập sinh Công nghệ thông tin</span>'));
   assert.match(page, /500 generated expense sets/);
   assert.match(page, /300 generated 6 × 6 maps/);
   assert.ok(page.includes('id="download" href="Tran-Trung-Hieu-VI.pdf"'));
