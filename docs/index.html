@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Trần Trung Hiếu · Web Developer · EnderKiss</title>
-  <meta name="description" content="Portfolio lập trình web của Trần Trung Hiếu (EnderKiss). Dùng thử Deskflow, Chia Tiền, Gọn Ảnh và RouteLab, xem mã nguồn và kiểm thử.">
-  <meta property="og:title" content="Trần Trung Hiếu · Web Developer">
-  <meta property="og:description" content="Deskflow, Chia Tiền, Gọn Ảnh &amp; RouteLab · Demo &amp; GitHub">
+  <title>Trần Trung Hiếu · IT Internship · Hà Nội · EnderKiss</title>
+  <meta name="description" content="Trần Trung Hiếu · Sinh viên năm tư CNTT, HaUI · Tìm thực tập IT tại Hà Nội · TOEIC L&amp;R 955. Tám dự án web, game Android và Unity, kèm bản chạy thử, mã nguồn và kiểm thử.">
+  <meta property="og:title" content="Trần Trung Hiếu · IT Internship · Hà Nội">
+  <meta property="og:description" content="Web · Unity · Android · GitHub">
   <meta property="og:image" content="https://enderkiss.github.io/engineering-lab/portfolio.png">
   <link rel="icon" href="mark.svg">
   <link rel="stylesheet" href="portfolio.css">
@@ -17,6 +17,7 @@
   <a class="logo" href="#top"><img src="mark.svg" width="40" height="40" alt="">EnderKiss</a>
   <nav>
     <a href="#projects"><span data-en="Projects">Dự án</span></a>
+    <a href="#games">Game</a>
     <a href="#about"><span data-en="About">Về tôi</span></a>
     <a href="https://github.com/EnderKiss">GitHub <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 13 13 3M3 3h10v10"/></svg></a>
     <button id="language" lang="en" hidden>EN</button>
@@ -25,16 +26,39 @@
 <main>
   <section class="intro">
     <div>
-      <p class="role">Web Developer</p>
+      <p class="role"><span data-en="Seeking an IT internship · Hanoi">Tìm thực tập IT · Hà Nội</span></p>
       <h1>Trần Trung <br>Hiếu<span>.</span></h1>
-      <p class="lead"><span data-en="I build web apps for everyday tasks, from splitting trip expenses to managing IT support requests.">Mình viết ứng dụng web cho những việc thường ngày, từ chia tiền sau chuyến đi đến quản lý yêu cầu hỗ trợ IT.</span></p>
+      <p class="lead"><span data-en="I’m a fourth-year IT student at Hanoi University of Industry, looking for my first internship to learn how a professional team builds and tests software.">Tôi là sinh viên năm tư ngành Công nghệ thông tin tại Đại học Công nghiệp Hà Nội, đang tìm kỳ thực tập đầu tiên để áp dụng kinh nghiệm từ các dự án web và game vào phát triển, kiểm thử phần mềm.</span></p>
+      <div class="contact"><a href="mailto:enderkissv2@gmail.com">enderkissv2@gmail.com</a><a href="https://github.com/EnderKiss">github.com/EnderKiss</a><a class="paper-link" href="https://enderkiss.github.io/engineering-lab/">enderkiss.github.io/engineering-lab</a></div>
       <div class="links"><a class="action" href="#projects"><span data-en="View projects">Xem dự án</span> <span aria-hidden="true">↓</span></a>
-      <a href="https://github.com/EnderKiss/engineering-lab"><span data-en="Repository">Kho mã nguồn</span> <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 13 13 3M3 3h10v10"/></svg></a></div>
+      <a href="#about"><span data-en="Education">Học vấn</span> ↓</a>
+      <a id="download" href="Tran-Trung-Hieu-VI.pdf" download><span data-en="Download PDF">Tải PDF</span></a>
+      <button class="print" hidden><span data-en="Print CV">In CV</span></button></div>
     </div>
     <img src="workbench.svg" width="520" height="350" alt="" fetchpriority="high">
   </section>
+  <section id="about">
+    <div class="education">
+      <h2><span data-en="Education">Học vấn</span></h2>
+      <p><strong><span data-en="Hanoi University of Industry">Đại học Công nghiệp Hà Nội</span></strong></p>
+      <p><span data-en="School of Information and Communications Technology">Trường Công nghệ thông tin và Truyền thông</span></p>
+      <p><span data-en="Information Technology · Fourth year">Công nghệ thông tin · Năm thứ 4</span></p>
+      <div class="toeic"><b>955</b><span>TOEIC<br>Listening &amp; Reading</span></div>
+    </div>
+    <div>
+      <h2><span data-en="Strengths">Điểm mạnh</span></h2>
+      <ul class="strengths">
+        <li><b><span data-en="Algorithmic thinking">Tư duy thuật toán</span></b>
+          <span data-en="Comparing A* and Dijkstra on the same map and using dynamic programming to choose the stop order.">So sánh A* với Dijkstra trên cùng một bản đồ và dùng quy hoạch động để chọn thứ tự các điểm dừng.</span> <a href="#routelab">RouteLab ↓</a></li>
+        <li><b><span data-en="Testing edge cases">Kiểm thử tình huống biên</span></b>
+          <span data-en="Checking access across teams and handling concurrent edits to the same ticket version.">Kiểm tra quyền xem phiếu giữa các nhóm và xử lý trường hợp hai người sửa cùng một phiên bản.</span> <a href="#deskflow">Deskflow ↓</a></li>
+        <li><b><span data-en="Reading technical English">Đọc hiểu tiếng Anh kỹ thuật</span></b>
+          <span data-en="Working with technical documentation and writing setup instructions in English.">Đọc tài liệu công nghệ và viết hướng dẫn bằng tiếng Anh để người khác có thể chạy thử dự án.</span> <a href="#moonpetal">Moonpetal Valley ↓</a></li>
+      </ul>
+    </div>
+  </section>
   <section id="projects">
-    <div class="heading"><h2><span data-en="Selected projects">Dự án chọn lọc</span></h2>
+    <div class="heading"><h2><span data-en="Web apps">Ứng dụng web</span></h2>
     <span class="mono">01 — 04</span></div>
     <div class="projects">
       <article id="deskflow">
@@ -100,15 +124,70 @@
       </article>
     </div>
   </section>
-  <section id="about">
-    <h2><span data-en="About me">Về tôi</span></h2>
+  <section id="games">
+    <div class="heading"><h2><span data-en="Android games">Game trên Android</span></h2><span class="mono">05 — 06</span></div>
+    <div class="games">
+      <article class="game" id="dau-vong">
+        <a class="phone" href="https://github.com/EnderKiss/dau-vong/releases/latest"><img src="dau-vong.png" alt="Dấu Vọng" loading="lazy"></a>
+        <div>
+          <div class="mono">05 / Unity · C#</div>
+          <h3>Dấu Vọng</h3>
+          <p><span data-en="A forest spirit must reach the gate as its echo lands on a jade ring. Hints account for past moves across nine puzzles.">Một linh hồn rừng phải đến cổng đúng lúc cái bóng của mình chạm vòng ngọc. Bộ gợi ý tính cả những bước đã đi để tìm đường qua chín màn chơi.</span></p>
+          <div class="links">
+            <a class="demo" href="https://github.com/EnderKiss/dau-vong/releases/latest"><span data-en="Android release">Bản Android</span> ↗</a>
+            <a href="https://github.com/EnderKiss/dau-vong"><span data-en="Source">Mã nguồn</span> ↗</a>
+            <a href="https://github.com/EnderKiss/dau-vong/blob/main/Tests.cs"><span data-en="Tests">Kiểm thử</span> ↗</a>
+          </div>
+        </div>
+      </article>
+      <article class="game" id="den-hoi">
+        <a class="phone" href="https://github.com/EnderKiss/den-hoi/releases/latest"><img src="den-hoi.png" alt="Đèn Hội" loading="lazy"></a>
+        <div>
+          <div class="mono">06 / Unity · C#</div>
+          <h3>Đèn Hội</h3>
+          <p><span data-en="Tap to switch a lantern between two orbits in Hội An. Alongside endless mode, a daily 30-gate course lets players retry for a higher score.">Chạm để đổi quỹ đạo của đèn lồng giữa phố Hội An. Ngoài chế độ vô tận, mỗi ngày có một đường đua 30 cổng để thử lại và cải thiện điểm số.</span></p>
+          <div class="links">
+            <a class="demo" href="https://github.com/EnderKiss/den-hoi/releases/latest"><span data-en="Android release">Bản Android</span> ↗</a>
+            <a href="https://github.com/EnderKiss/den-hoi"><span data-en="Source">Mã nguồn</span> ↗</a>
+            <a href="https://github.com/EnderKiss/den-hoi/blob/main/Tests.cs"><span data-en="Tests">Kiểm thử</span> ↗</a>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+  <section id="more">
+    <div class="heading"><h2><span data-en="Other projects">Dự án khác</span></h2><span class="mono">07 — 08</span></div>
+    <div class="extras">
+      <article id="tram-luu">
+        <div class="mono">07 / PHP · MariaDB</div>
+        <h3>Trạm Lưu</h3>
+        <p><span data-en="A team project for a console game shop. Customers can save favorites, place orders and review their purchases. The admin panel tracks orders and sales.">Bài tập nhóm về cửa hàng game console. Khách hàng có thể lưu sản phẩm yêu thích, đặt hàng và xem lịch sử mua. Trang quản trị theo dõi đơn hàng và doanh số.</span></p>
+        <a href="https://github.com/EnderKiss/TramLuu"><span data-en="Explore team project">Xem dự án nhóm</span> ↗</a>
+      </article>
+      <article id="moonpetal">
+        <div class="mono">08 / Unity 6 · C# · Python</div>
+        <h3>Moonpetal Valley</h3>
+        <p><span data-en="A 2D adventure about restoring a withered valley. The repository includes Unity scenes, C# scripts and Python tools for pixel art.">Game phiêu lưu 2D về hành trình hồi sinh một thung lũng khô héo. Repo gồm các cảnh Unity, mã C# và bộ công cụ Python hỗ trợ tạo đồ họa pixel.</span></p>
+        <a href="https://github.com/EnderKiss/Moonpetal_Valley"><span data-en="Source and setup">Mã nguồn và cách chạy</span> ↗</a>
+      </article>
+    </div>
+  </section>
+  <section id="skills">
     <div>
-      <p><span data-en="I’m Hiếu, also known as EnderKiss on GitHub. I’m interested in what happens when everyday workflows break. If a connection drops mid-expense, how do we keep everyone’s balance correct when the device reconnects?">Mình là Hiếu, trên GitHub là EnderKiss. Mình quan tâm đến những gì xảy ra khi thao tác quen thuộc gặp trục trặc. Nếu mất mạng giữa lúc ghi một khoản chi, làm sao để cả nhóm vẫn có số liệu đúng khi kết nối trở lại?</span></p>
-      <p><span data-en="These four projects explore questions like this with JavaScript, TypeScript, React and SQL. I use AI to assist development and publish the code and tests so you can see how each app works.">Bốn dự án này là nơi mình thử các cách giải quyết bằng JavaScript, TypeScript, React và SQL. Mình dùng AI hỗ trợ phát triển và công khai mã nguồn cùng các bài kiểm thử để bạn có thể xem cách từng ứng dụng hoạt động.</span></p>
-      <div class="links"><a class="action" href="https://github.com/EnderKiss">@EnderKiss <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 13 13 3M3 3h10v10"/></svg></a><a href="https://github.com/EnderKiss/engineering-lab/actions/workflows/test.yml"><span data-en="CI results">Kết quả CI</span> <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 13 13 3M3 3h10v10"/></svg></a></div>
+      <h2><span data-en="Tech stack">Công nghệ đã dùng</span></h2>
+    </div>
+    <div>
+      <dl>
+        <dt>Web</dt><dd>TypeScript, React, JavaScript, Canvas</dd>
+        <dt>Backend</dt><dd>Node.js, PHP, SQLite, MariaDB, Cloudflare D1</dd>
+        <dt>Game</dt><dd>Unity 2D, C#, Android</dd>
+        <dt><span data-en="Tools">Công cụ</span></dt><dd>Git, GitHub Actions, Python</dd>
+      </dl>
+      <p class="credit"><span data-en="I use AI assistance in web development. Source code, commit history and tests are available on GitHub.">Tôi dùng AI hỗ trợ phát triển các ứng dụng web. Bạn có thể xem mã nguồn, lịch sử thay đổi và kiểm thử trên GitHub.</span></p>
+      <div class="links"><a class="action" href="https://github.com/EnderKiss/engineering-lab"><span data-en="Web repository">Kho mã nguồn web</span> <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 13 13 3M3 3h10v10"/></svg></a><a href="https://github.com/EnderKiss/engineering-lab/actions/workflows/test.yml"><span data-en="CI results">Kết quả CI</span> <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 13 13 3M3 3h10v10"/></svg></a></div>
     </div>
   </section>
 </main>
-<footer><b>Trần Trung Hiếu</b><a href="#top"><span data-en="Back to top">Về đầu trang</span> ↑</a></footer>
+<footer><a href="mailto:enderkissv2@gmail.com">enderkissv2@gmail.com</a><a href="#top"><span data-en="Back to top">Về đầu trang</span> ↑</a></footer>
 </body>
 </html>

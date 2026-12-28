@@ -7,6 +7,7 @@ const translations = [...document.querySelectorAll("[data-en]")].map(element => 
 
 function setLanguage(lang) {
   document.documentElement.lang = lang;
+  document.querySelector("#download").href = "Tran-Trung-Hieu-" + lang.toUpperCase() + ".pdf";
   for (const item of translations) item.element.textContent = item[lang];
   button.lang = lang === "vi" ? "en" : "vi";
   button.textContent = button.lang.toUpperCase();
@@ -23,3 +24,7 @@ button.onclick = () => {
 };
 setLanguage(new URLSearchParams(location.search).get("lang") === "en" ? "en" : "vi");
 button.hidden = false;
+
+const printButton = document.querySelector(".print");
+printButton.onclick = () => window.print();
+printButton.hidden = false;

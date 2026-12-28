@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { server } from "../server.js";
 
-test("portfolio on either language URL serves all four projects and assets", async t => {
+test("portfolio on either language URL serves all eight projects and assets", async t => {
   const app = server(null);
   await new Promise(resolve => app.listen(0, "127.0.0.1", resolve));
   t.after(() => app.close());
@@ -15,17 +15,31 @@ test("portfolio on either language URL serves all four projects and assets", asy
   };
   const page = await get("");
   assert.equal(await get("?lang=en"), page);
+  assert.ok(page.includes("mailto:enderkissv2@gmail.com"));
+  assert.ok(page.includes("<b>955</b>"));
+  assert.ok(page.includes("Hanoi University of Industry"));
+  assert.ok(page.includes("https://enderkiss.github.io/engineering-lab/"));
+  for (const lang of ["VI", "EN"]) {
+    const pdf = await fetch(base + "Tran-Trung-Hieu-" + lang + ".pdf");
+    assert.match(pdf.headers.get("content-type"), /^application\/pdf/);
+    assert.equal(Buffer.from(await pdf.arrayBuffer()).toString("ascii", 0, 5), "%PDF-");
+  }
   const projects = [...page.matchAll(/<article [^>]+>([\s\S]*?)<\/article>/g)];
-  assert.equal(projects.length, 4);
-  for (const [, project] of projects) {
+  assert.equal(projects.length, 8);
+  for (const [, project] of projects.slice(0, 4)) {
     assert.match(project, /class="demo"/);
     assert.match(project, /\/tree\/main\//);
     assert.match(project, /\/blob\/main\//);
   }
+  for (const [index, repo] of ["dau-vong", "den-hoi", "TramLuu", "Moonpetal_Valley"].entries()) {
+    const project = projects[4 + index][1];
+    assert.ok(project.includes('href="https://github.com/EnderKiss/' + repo + '"'));
+    if (index < 2) assert.match(project, /\/releases\/latest/);
+  }
   for (const [, path] of page.matchAll(/(?:href|src)="([^"]+)"/g)) {
     if (path.startsWith("#")) assert.ok(page.includes('id="' + path.slice(1) + '"'));
-    else if (!path.startsWith("https:")) await get(path);
-    else if (path.includes("/main/")) {
+    else if (!path.startsWith("https:") && !path.startsWith("mailto:")) await get(path);
+    else if (path.startsWith("https://github.com/EnderKiss/engineering-lab/") && path.includes("/main/")) {
       assert.ok(existsSync(new URL("../" + path.split("/main/")[1], import.meta.url)), path);
     }
   }
